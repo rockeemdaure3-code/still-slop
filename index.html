@@ -284,7 +284,7 @@ const hairFringe=addMesh(hairGroup,new THREE.BoxGeometry(.54,.13,.16),hairMateri
 const explorerLabel=document.createElement('div');
 const torso=addMesh(player,new THREE.CapsuleGeometry(.48,.72,4,8),shirt,0,1.35,0);
 const head=addMesh(player,new THREE.SphereGeometry(.39,16,12),skin,0,2.35,0,1,.95,1);
-addMesh(player,new THREE.SphereGeometry(.42,12,8),mat(0x2d3e3b),0,2.63,-.03,1,.48,1.05);
+// Hair is rendered by the customizable hair group below.
 const leftArm=new THREE.Group();leftArm.position.set(-.53,1.7,0);player.add(leftArm);
 addMesh(leftArm,new THREE.CapsuleGeometry(.13,.56,3,7),skin,0,-.34,0);
 const rightArm=new THREE.Group();rightArm.position.set(.53,1.7,0);player.add(rightArm);
