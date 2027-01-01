@@ -464,11 +464,12 @@ const skin=avatar.skin,shirt=avatar.shirt,shorts=avatar.pants,hairMaterial=avata
 const hairCap=avatar.hairCap,hairFringe=avatar.hairFringe,spikes=avatar.spikes;
 const leftArm=avatar.leftArm,rightArm=avatar.rightArm,leftLeg=avatar.leftLeg,rightLeg=avatar.rightLeg;
 player.position.set(0,1.62,11);
+player.rotation.y=Math.PI;
 const startPosition=player.position.clone();
 const guide=makeHumanRig({skin:0xa96845,shirt:0x9a7045,pants:0x334c46,hair:0x241c18,detail:0x513b2b});
 guide.model.scale.setScalar(.94);
 guide.model.position.set(-7.2,1.62,18.1);
-guide.model.rotation.y=-.48;
+guide.model.rotation.y=2.35;
 scene.add(guide.model);
 const guideLabelCanvas=document.createElement('canvas');guideLabelCanvas.width=512;guideLabelCanvas.height=96;
 const guideCtx=guideLabelCanvas.getContext('2d');guideCtx.fillStyle='#f5e6c6';guideCtx.font='bold 42px Georgia';guideCtx.textAlign='center';guideCtx.fillText('MIRA  ·  PATHFINDER',256,58);
@@ -769,7 +770,7 @@ function movePlayer(dt){
       if(dist<25.65&&!obstacles.some(o=>Math.hypot(nextX-o.x,player.position.z-o.z)<o.r+playerRadius))player.position.x=nextX;
       if(dist<25.65&&!obstacles.some(o=>Math.hypot(player.position.x-o.x,nextZ-o.z)<o.r+playerRadius))player.position.z=nextZ;
     }
-    player.rotation.y=yaw;
+    player.rotation.y=yaw+Math.PI;
     walkTime+=dt*(7+state.boots);
     const swing=Math.sin(walkTime)*.48;
     leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.68;rightArm.rotation.x=swing*.68;
