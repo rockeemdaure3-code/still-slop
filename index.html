@@ -764,7 +764,7 @@ function startGatherAction(target){
   target.working=true;
   target.respawnAt=Infinity;
   activeAction={
-    type,target,amount,elapsed:0,duration:type==='forage'?.82:1.02,
+    type,target,amount,elapsed:0,duration:type==='forage' ? 0.82 : 1.02,
     hit:false,baseScale:target.group.scale.clone(),
     baseRotation:target.group.rotation.clone()
   };
@@ -783,7 +783,7 @@ function interact(){
   if(target.special==='dock'){toast('A quiet spot to watch the waves.');return;}
   startGatherAction(target);
 }
-const areas=[const areas=[
+const areas=[
   {name:'Sunny Shore',x:0,z:10,r:11,id:'shore'},
   {name:'Jungle Grove',x:-15,z:-14,r:8,id:'jungle'},
   {name:'Stone Ridge',x:15,z:-12,r:8,id:'ridge'},
@@ -881,7 +881,171 @@ function updateObjects(now,dt){
       if(!activeAction&&distance2D(player.position,p.position)<1.45)startPickupAction(p,now);
     }
   });
-}let lastAreaUpdate=0;
+}
+
+function spawnActionBurst(position,color,count=8,power=2){
+  for(let i=0;i<count;i++){
+    const mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(.055+Math.random()*.055,0),new THREE.MeshStandardMaterial({color,roughness:.78,transparent:true}));
+    mesh.position.copy(position);
+    scene.add(mesh);
+    const velocity=new THREE.Vector3((Math.random()-.5)*power,(.35+Math.random()*power)*.75,(Math.random()-.5)*power);
+    actionParticles.push({mesh,velocity,life:.45+Math.random()*.38,maxLife:.83});
+  }
+}
+function updateActionParticles(dt){
+  for(let i=actionParticles.length-1;i>=0;i--){
+    const p=actionParticles[i];
+    p.life-=dt;
+    p.velocity.y-=5.5*dt;
+    p.mesh.position.addScaledVector(p.velocity,dt);
+    p.mesh.rotation.x+=dt*5;p.mesh.rotation.y+=dt*7;
+    const fade=Math.max(0,p.life/p.maxLife);
+    p.mesh.scale.setScalar(fade);
+    p.mesh.material.opacity=fade;
+    if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();actionParticles.splice(i,1);}
+  }
+}
+const smoothStep=t=>t*t*(3-2*t);
+const mix=(a,b,t)=>a+(b-a)*t;
+function showActionStatus(label,progress){
+  $('action-label').textContent=label;
+  $('action-progress').style.width=(Math.max(0,Math.min(1,progress))*100)+'%';
+  $('action-status').classList.add('active');
+}
+function hideActionStatus(){$('action-status').classList.remove('active');}
+function landGatheringHit(action){
+  if(action.hit)return;
+  action.hit=true;
+  const t=action.target;
+  const burstPos=new THREE.Vector3(t.position.x,action.type==='chop'?3.7:2.2,t.position.z);
+  if(action.type==='chop'){
+    spawnActionBurst(burstPos,0xc18a55,10,2.6);
+    spawnActionBurst(burstPos,0x55a96c,5,1.7);
+    toast('Chop! Wood collected.');
+  }else if(action.type==='mine'){
+    burstPos.y=2.05;
+    spawnActionBurst(burstPos,0xaeb9bb,12,2.2);
+    spawnActionBurst(burstPos,0x7c898e,5,1.25);
+    toast('Strike! Stone collected.');
+  }else{
+    burstPos.y=2.0;
+    spawnActionBurst(burstPos,0x59a969,7,1.35);
+    spawnActionBurst(burstPos,0xd95f68,4,1.1);
+    toast('Berries gathered.');
+  }
+  addResource(t.resource,action.amount);
+}
+function finishPlayerAction(action,now){
+  if(action.type==='chop'||action.type==='mine'||action.type==='forage'){
+    const t=action.target;
+    if(!action.hit)landGatheringHit(action);
+    t.group.scale.copy(action.baseScale);
+    t.group.rotation.copy(action.baseRotation);
+    t.group.visible=false;
+    t.working=false;
+    t.respawnAt=now+26000;
+  }else if(action.type==='pickup'){
+    const p=action.target;
+    if(!action.hit){
+      action.hit=true;
+      state.coins+=12;addXP(9);state.totalGathered++;checkQuests();
+      spawnActionBurst(new THREE.Vector3(p.position.x,2.0,p.position.z),0xf2c56e,9,1.5);
+      toast('Treasure shell collected · +12 coins');
+      updateHUD();saveGame();
+    }
+    p.group.visible=false;
+    p.group.scale.setScalar(1);
+    p.group.position.set(p.position.x,1.42,p.position.z);
+    p.respawnAt=now+35000;
+  }else if(action.type==='talk'&&action.target?.rightArm){
+    action.target.rightArm.rotation.x=0;
+  }
+  axeTool.visible=false;pickaxeTool.visible=false;
+  avatar.model.position.y=0;avatar.model.rotation.set(0,0,0);
+  leftArm.rotation.set(0,0,0);rightArm.rotation.set(0,0,0);
+  leftLeg.rotation.set(0,0,0);rightLeg.rotation.set(0,0,0);
+  activeAction=null;gatherLock=.18;
+  hideActionStatus();
+}
+function updateActionAnimation(dt,now){
+  if(!activeAction)return;
+  const a=activeAction;
+  a.elapsed+=dt;
+  const p=Math.min(1,a.elapsed/a.duration);
+  const e=smoothStep(p);
+  avatar.model.position.y=0;
+  avatar.model.rotation.x=0;
+  avatar.model.rotation.z=0;
+  axeTool.visible=a.type==='chop';
+  pickaxeTool.visible=a.type==='mine';
+  if(a.type==='chop'){
+    let swing;
+    if(p<.34)swing=mix(-.28,-2.28,smoothStep(p/.34));
+    else if(p<.62)swing=mix(-2.28,-.72,smoothStep((p-.34)/.28));
+    else swing=mix(-.72,-.25,smoothStep((p-.62)/.38));
+    rightArm.rotation.x=swing;
+    rightArm.rotation.z=mix(0,-.13,e);
+    leftArm.rotation.x=mix(-.08,-.92,smoothStep(Math.min(1,p/.3)));
+    avatar.model.rotation.x=mix(0,.16,e);
+    showActionStatus('Chopping tree',p);
+    if(p>=.48&&!a.hit)landGatheringHit(a);
+    if(a.target&&a.hit){
+      const wobble=Math.sin(a.elapsed*34)*.13*(1-p);
+      a.target.group.rotation.z=a.baseRotation.z+wobble;
+      const shrink=1-smoothStep(Math.max(0,(p-.72)/.28))*.96;
+      a.target.group.scale.copy(a.baseScale).multiplyScalar(shrink);
+    }
+  }else if(a.type==='mine'){
+    let swing;
+    if(p<.36)swing=mix(-.2,-2.0,smoothStep(p/.36));
+    else if(p<.62)swing=mix(-2.0,-.62,smoothStep((p-.36)/.26));
+    else swing=mix(-.62,-.2,smoothStep((p-.62)/.38));
+    rightArm.rotation.x=swing;
+    rightArm.rotation.z=.1;
+    leftArm.rotation.x=mix(-.05,-.72,smoothStep(Math.min(1,p/.34)));
+    avatar.model.rotation.x=mix(0,.12,e);
+    showActionStatus('Mining stone',p);
+    if(p>=.49&&!a.hit)landGatheringHit(a);
+    if(a.target&&a.hit){
+      a.target.group.rotation.y=a.baseRotation.y+Math.sin(a.elapsed*42)*.12*(1-p);
+      const shrink=1-smoothStep(Math.max(0,(p-.76)/.24))*.94;
+      a.target.group.scale.copy(a.baseScale).multiplyScalar(shrink);
+    }
+  }else if(a.type==='forage'){
+    avatar.model.position.y=-.14*smoothStep(Math.min(1,p/.22));
+    avatar.model.rotation.x=.2;
+    rightArm.rotation.x=mix(-.1,-1.08,smoothStep(Math.min(1,p/.5)));
+    leftArm.rotation.x=mix(-.05,-.88,smoothStep(Math.min(1,p/.48)));
+    leftLeg.rotation.x=.18;rightLeg.rotation.x=.18;
+    showActionStatus('Gathering berries',p);
+    if(p>=.43&&!a.hit)landGatheringHit(a);
+    if(a.target&&a.hit){
+      const bounce=1+Math.sin(a.elapsed*28)*.08*(1-p);
+      a.target.group.scale.copy(a.baseScale).multiplyScalar(bounce*(1-smoothStep(Math.max(0,(p-.78)/.22))*.92));
+    }
+  }else if(a.type==='pickup'){
+    avatar.model.position.y=-.1*smoothStep(Math.min(1,p/.3));
+    avatar.model.rotation.x=.16;
+    leftArm.rotation.x=mix(-.1,-1.05,smoothStep(Math.min(1,p/.55)));
+    rightArm.rotation.x=-.25;
+    const item=a.target.group;
+    const end=player.position.clone().add(new THREE.Vector3(0,2.2,0));
+    item.position.lerpVectors(a.startPos,end,e);
+    item.position.y+=Math.sin(p*Math.PI)*.42;
+    item.rotation.y+=dt*7;
+    item.scale.setScalar(1-e*.94);
+    showActionStatus('Picking up treasure',p);
+  }else if(a.type==='talk'){
+    rightArm.rotation.x=-.55-Math.sin(a.elapsed*11)*.35;
+    rightArm.rotation.z=-.12;
+    leftArm.rotation.x=-.12;
+    if(a.target?.rightArm)a.target.rightArm.rotation.x=-.55-Math.sin(a.elapsed*8)*.28;
+    showActionStatus('Talking with Mira',p);
+  }
+  if(p>=1)finishPlayerAction(a,now);
+}
+
+let lastAreaUpdate=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04),now=performance.now();
