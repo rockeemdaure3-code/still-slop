@@ -445,17 +445,17 @@ player.add(avatar.model);
 const skin=avatar.skin,shirt=avatar.shirt,shorts=avatar.pants,hairMaterial=avatar.hairMaterial;
 const hairCap=avatar.hairCap,hairFringe=avatar.hairFringe,spikes=avatar.spikes;
 const leftArm=avatar.leftArm,rightArm=avatar.rightArm,leftLeg=avatar.leftLeg,rightLeg=avatar.rightLeg;
-player.position.set(0,1.39,11);
+player.position.set(0,1.62,11);
 const startPosition=player.position.clone();
 const guide=makeHumanRig({skin:0xa96845,shirt:0x9a7045,pants:0x334c46,hair:0x241c18,detail:0x513b2b});
 guide.model.scale.setScalar(.94);
-guide.model.position.set(-7.2,1.39,18.1);
+guide.model.position.set(-7.2,1.62,18.1);
 guide.model.rotation.y=-.48;
 scene.add(guide.model);
 const guideLabelCanvas=document.createElement('canvas');guideLabelCanvas.width=512;guideLabelCanvas.height=96;
 const guideCtx=guideLabelCanvas.getContext('2d');guideCtx.fillStyle='#f5e6c6';guideCtx.font='bold 42px Georgia';guideCtx.textAlign='center';guideCtx.fillText('MIRA  ·  PATHFINDER',256,58);
 const guideLabel=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(guideLabelCanvas),transparent:true,depthWrite:false}));
-guideLabel.position.set(-7.2,4.55,18.1);scene.add(guideLabel);
+guideLabel.position.set(-7.2,4.8,18.1);scene.add(guideLabel);
 
 const state={
   coins:25,level:1,xp:0,wood:0,stone:0,berries:0,capacity:20,
@@ -467,6 +467,8 @@ const state={
   inventoryOpen:false,shopOpen:false,started:false
 };
 const xpNeeded=()=>55+(state.level-1)*35;
+const maxHealth=()=>100+state.attributes.vitality*8+(state.className==='Warden'?25:0);
+const maxStamina=()=>100+state.attributes.agility*5+(state.className==='Ranger'?15:0);
 const resourceNames={wood:'Wood',stone:'Stone',berries:'Berries'};
 const sellPrices={wood:5,stone:7,berries:4};
 function loadGame(){
@@ -478,8 +480,8 @@ state.appearance=Object.assign({name:'Island Explorer',skin:'#d99b72',hair:'#342
 state.attributes=Object.assign({strength:5,agility:5,vitality:5,focus:5},state.attributes||{});
 state.skills=Object.assign({forager:0,trailblazer:0,merchant:0},state.skills||{});
 state.className=state.className||'Wayfarer';
-state.health=Number.isFinite(state.health)?state.health:100;
-state.stamina=Number.isFinite(state.stamina)?state.stamina:100;
+state.health=Number.isFinite(state.health)?state.health:100+state.attributes.vitality*8;
+state.stamina=Number.isFinite(state.stamina)?state.stamina:100+state.attributes.agility*5;
 state.attributePoints=state.attributePoints||0;state.skillPoints=state.skillPoints||0;
 function applyAppearance(){
   const a=state.appearance;
@@ -520,8 +522,8 @@ $('customize-btn').addEventListener('click',()=>{applyAppearance();openOverlay('
 applyAppearance();
 const countItems=()=>state.wood+state.stone+state.berries;
 function addXP(amount){
-  state.xp+=amount;
-  while(state.xp>=xpNeeded()){state.xp-=xpNeeded();state.level++;state.coins+=25;state.attributePoints++;state.skillPoints++;state.health=Math.min(100+state.attributes.vitality*8,state.health+25);toast('Level up! Level '+state.level+' · +1 attribute · +1 skill point');}
+  state.xp+=Math.round(amount*(1+Math.max(0,state.attributes.focus-5)*.025));
+  while(state.xp>=xpNeeded()){state.xp-=xpNeeded();state.level++;state.coins+=25;state.attributePoints++;state.skillPoints++;state.health=Math.min(maxHealth(),state.health+25);toast('Level up! Level '+state.level+' · +1 attribute · +1 skill point');}
 }
 function toast(message){
   $('toast').textContent=message;$('toast').classList.add('show');
@@ -532,8 +534,8 @@ function updateHUD(){
   $('capacity').textContent=countItems()+' / '+state.capacity;
   $('hero-name').textContent=state.appearance.name;
   $('hero-class').textContent=state.className+' · Level '+state.level;
-  $('health-fill').style.width=Math.min(100,state.health/(100+state.attributes.vitality*8)*100)+'%';
-  $('stamina-fill').style.width=Math.min(100,state.stamina/(100+state.attributes.agility*5)*100)+'%';
+  $('health-fill').style.width=Math.min(100,state.health/maxHealth()*100)+'%';
+  $('stamina-fill').style.width=Math.min(100,state.stamina/maxStamina()*100)+'%';
   $('xp-fill').style.width=Math.min(100,state.xp/xpNeeded()*100)+'%';
 }
 function checkQuests(){
@@ -587,7 +589,7 @@ function buyUpgrade(id){
   toast(u.name+' upgraded!');updateHUD();renderShop();saveGame();
 }
 function sellResources(){
-  const multiplier=1+state.skills.merchant*.1;
+  const multiplier=1+state.skills.merchant*.1+(state.className==='Merchant'?.2:0);
   const earned=Math.floor((state.wood*5+state.stone*7+state.berries*4)*multiplier);
   if(!earned)return;
   state.coins+=earned;state.wood=0;state.stone=0;state.berries=0;
@@ -618,7 +620,7 @@ function renderCharacterSheet(){
     const info=document.createElement('div');info.innerHTML='<strong>'+name+'</strong><small>'+desc+'</small>';
     const value=document.createElement('span');value.className='attribute-value';value.textContent=state.attributes[id];
     const btn=document.createElement('button');btn.textContent='+';btn.disabled=state.attributePoints<=0||state.attributes[id]>=20;
-    btn.addEventListener('click',()=>{if(state.attributePoints<=0||state.attributes[id]>=20)return;state.attributes[id]++;state.attributePoints--;state.health=Math.min(100+state.attributes.vitality*8,state.health);renderCharacterSheet();updateHUD();saveGame();});
+    btn.addEventListener('click',()=>{if(state.attributePoints<=0||state.attributes[id]>=20)return;state.attributes[id]++;state.attributePoints--;state.health=Math.min(maxHealth(),state.health);state.stamina=Math.min(maxStamina(),state.stamina);renderCharacterSheet();updateHUD();saveGame();});
     row.append(info,value,btn);attrs.appendChild(row);
   });
   const skills=$('skill-list');skills.innerHTML='';
@@ -654,7 +656,7 @@ function renderJournal(){
 }
 $('character-btn').addEventListener('click',()=>{renderCharacterSheet();openOverlay('character-sheet');});
 $('journal-btn').addEventListener('click',()=>{renderJournal();openOverlay('journal');});
-$('class-choice').addEventListener('change',e=>{state.className=e.target.value;toast('Path changed to '+state.className);updateHUD();saveGame();renderCharacterSheet();});
+$('class-choice').addEventListener('change',e=>{state.className=e.target.value;state.health=Math.min(maxHealth(),state.health);state.stamina=Math.min(maxStamina(),state.stamina);toast('Path changed to '+state.className);updateHUD();saveGame();renderCharacterSheet();});
 
 $('sell-btn').addEventListener('click',sellResources);
 $('inventory-btn').addEventListener('click',()=>{renderInventory();openOverlay('inventory');});
@@ -686,6 +688,8 @@ function getNearest(){
   nodes.forEach(n=>{if(!n.active)return;const d=distance2D(player.position,n.position);if(d<bestD){best=n;bestD=d;}});
   const shopPos=new THREE.Vector3(-5,0,20),shopD=distance2D(player.position,shopPos);
   if(shopD<4.4&&shopD<bestD){best={special:'shop',label:'Trader stall'};bestD=shopD;}
+  const guideD=distance2D(player.position,new THREE.Vector3(-7.2,0,18.1));
+  if(guideD<3.4&&guideD<bestD){best={special:'guide',label:'Mira · Pathfinder'};bestD=guideD;}
   const dockD=distance2D(player.position,new THREE.Vector3(4,0,24));
   if(dockD<3&&dockD<bestD){best={special:'dock',label:'Old wooden dock'};bestD=dockD;}
   return best;
@@ -695,6 +699,7 @@ function interact(){
   const target=getNearest();
   if(!target){toast('Nothing nearby to interact with.');return;}
   if(target.special==='shop'){renderShop();openOverlay('shop');return;}
+  if(target.special==='guide'){renderJournal();openOverlay('journal');toast('Mira: Start with the timber and stone jobs. The island rewards a curious traveller.');return;}
   if(target.special==='dock'){toast('A quiet spot to watch the waves.');return;}
   const strengthBonus=Math.floor(Math.max(0,state.attributes.strength-5)/4);
   const amount=target.amount+state.axe+strengthBonus+state.skills.forager;
@@ -719,7 +724,7 @@ function updateArea(){
 function updatePrompt(){
   const t=getNearest();const p=$('prompt');
   if(!state.started||!t){p.style.opacity='0';return;}
-  p.textContent=t.special==='shop'?'[E] Open Island Shop':t.special==='dock'?'A peaceful place by the sea':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
+  p.textContent=t.special==='shop'?'[E] Trade with the island merchant':t.special==='guide'?'[E] Speak with Mira':t.special==='dock'?'A peaceful place by the sea':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
   p.style.opacity='1';
 }
 function movePlayer(dt){
@@ -734,8 +739,9 @@ function movePlayer(dt){
   if(moving){
     direction.normalize();
     const sprinting=(keys.ShiftLeft||keys.ShiftRight)&&state.stamina>0;
-    const speed=(5.2+state.boots*.8+(state.attributes.agility-5)*.12+state.skills.trailblazer*.45)*(sprinting?1.65:1);
-    if(sprinting)state.stamina=Math.max(0,state.stamina-28*dt);else state.stamina=Math.min(100+state.attributes.agility*5,state.stamina+17*dt);
+    const classSpeed=state.className==='Ranger'?.85:0;
+    const speed=(5.2+state.boots*.8+(state.attributes.agility-5)*.12+state.skills.trailblazer*.45+classSpeed)*(sprinting?1.65:1);
+    if(sprinting)state.stamina=Math.max(0,state.stamina-28*dt);else state.stamina=Math.min(maxStamina(),state.stamina+17*dt);
     const dx=direction.x*speed*dt,dz=direction.z*speed*dt;
     const nextX=player.position.x+dx,nextZ=player.position.z+dz;
     const dist=Math.hypot(nextX,nextZ);
@@ -752,7 +758,7 @@ function movePlayer(dt){
   }else{
     leftLeg.rotation.x*=.82;rightLeg.rotation.x*=.82;leftArm.rotation.x*=.82;rightArm.rotation.x*=.82;
   }
-  if(!moving)state.stamina=Math.min(100+state.attributes.agility*5,state.stamina+18*dt);
+  if(!moving)state.stamina=Math.min(maxStamina(),state.stamina+18*dt);
 }
 const cameraTarget=new THREE.Vector3();
 function updateCamera(){
