@@ -1,6 +1,6 @@
-# Isle of Fortune
+# Isle of Fortune — Island RPG
 
-A browser-based 3D tropical island exploration and gathering game built with Three.js.
+A browser-based 3D island RPG built with Three.js. Explore the coast, meet islanders, gather supplies, complete quests, develop your character and build a reputation.
 
 ## Run locally
 
@@ -22,29 +22,30 @@ An internet connection is needed to load Three.js from jsDelivr.
 
 - **WASD / arrow keys** — move
 - **Mouse** — rotate the camera (click the game to capture the mouse)
-- **E** — gather a nearby resource or use an object
-- **I** — open or close the backpack
-- **Customize Character** on the title screen — change your explorer's name, skin tone, hairstyle, hair colour, shirt colour, and shorts colour
-- **Randomize** — generate a new look; **Save appearance** — keep it with your island save
+- **Shift** — sprint while stamina remains
+- **E** — gather a resource, speak with Mira, or use a nearby point of interest
+- **C** — open the character sheet
+- **J** — open the quest journal
+- **I** — open the backpack
 - **ESC** — release the mouse and close open panels
+- **Character Studio** on the title screen — change your explorer's name, skin tone, hairstyle, hair colour, shirt colour and shorts colour
 
-## Gameplay
+## RPG systems
 
-- Gather wood from palms, stone from rock deposits, and berries from bushes.
-- Find golden treasure shells for bonus coins.
-- Sell gathered resources from the backpack.
-- Buy tool, movement-speed, and backpack-capacity upgrades at the trader's stall near the southern dock.
-- Gain XP, level up, complete gathering milestones, and discover four island areas.
-- Progress and your character appearance are saved in the browser with localStorage.
+- A redesigned human-style character rig with a face, hair, layered clothes, hands, articulated arms and legs, boots and a travel pack.
+- Mira, a human island guide near the trader's stall, points you toward the island's starter jobs.
+- Choose a path: **Wayfarer**, **Ranger**, **Warden** or **Merchant**. Each path has a gameplay bonus.
+- Gain levels and earn attribute points and skill points.
+- Improve Strength, Agility, Vitality and Focus.
+- Develop Forager, Trailblazer and Merchant skills, each with three ranks.
+- Complete the starter quests: Timber for the Trail, A Solid Foundation and A Curious Collector.
+- Sprint using stamina, discover island regions, gather wood/stone/berries, find treasure shells, sell supplies and buy upgrades.
+- Your character appearance, class, level, resources, quests, attributes and skills are saved in the browser with localStorage.
 
-## Publish with GitHub Pages
+## Publishing with GitHub Pages
 
-To make the game available as a public webpage, open **Settings → Pages** in this repository, choose **Deploy from a branch**, select **main** and **/(root)**, then save. Once GitHub Pages finishes publishing, the site will appear at:
+Open **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then save. GitHub Pages publishing must be enabled in the repository settings.
 
-https://rockeemdaure3-code.github.io/still-slop/
+## Testing status
 
-GitHub Pages publishing was not enabled by this code commit.
-
-## Current testing status
-
-The committed JavaScript module passed a syntax check. A full interactive browser play-through has not yet been performed in this environment, so movement, collisions, gathering, upgrades, saving, and visual behavior still need hands-on browser verification.
+The JavaScript module has been syntax-checked after the RPG rebuild. A full interactive browser play-through has not yet been completed, so camera feel, character appearance, collisions, guide interaction, quest rewards, progression and save/load behavior still need hands-on browser verification.
