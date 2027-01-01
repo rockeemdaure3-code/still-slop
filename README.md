@@ -24,6 +24,8 @@ An internet connection is needed to load Three.js from jsDelivr.
 - **Mouse** — rotate the camera (click the game to capture the mouse)
 - **E** — gather a nearby resource or use an object
 - **I** — open or close the backpack
+- **Customize Character** on the title screen — change your explorer's name, skin tone, hairstyle, hair colour, shirt colour, and shorts colour
+- **Randomize** — generate a new look; **Save appearance** — keep it with your island save
 - **ESC** — release the mouse and close open panels
 
 ## Gameplay
@@ -33,7 +35,7 @@ An internet connection is needed to load Three.js from jsDelivr.
 - Sell gathered resources from the backpack.
 - Buy tool, movement-speed, and backpack-capacity upgrades at the trader's stall near the southern dock.
 - Gain XP, level up, complete gathering milestones, and discover four island areas.
-- Progress is saved in the browser with localStorage.
+- Progress and your character appearance are saved in the browser with localStorage.
 
 ## Publish with GitHub Pages
 
