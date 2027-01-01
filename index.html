@@ -436,7 +436,7 @@ function updateObjects(now,dt){
     if(!p.active&&now>p.respawnAt){p.active=true;p.group.visible=true;}
     if(p.active){p.group.rotation.y+=dt*.8;p.group.position.y=1.42+Math.sin(now*.002+p.position.x)*.14;
       if(distance2D(player.position,p.position)<1.45){
-        if(countItems()<state.capacity||true){state.coins+=12;addXP(9);state.totalGathered++;checkQuests();updateHUD();toast('Treasure shell found · +12 coins');saveGame();}
+        state.coins+=12;addXP(9);state.totalGathered++;checkQuests();updateHUD();toast('Treasure shell found · +12 coins');saveGame();
         p.active=false;p.group.visible=false;p.respawnAt=now+35000;
       }
     }
