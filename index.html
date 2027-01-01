@@ -124,6 +124,20 @@ button{background:linear-gradient(135deg,#f0d18d,#bd8b43);color:#2c2518;border-r
 .preview-avatar{transform:scale(1.05)}
 @media(max-width:620px){#stats{min-width:190px;padding:10px 11px}.hero-name{font-size:16px}.hero-bars{margin:6px 0}.rpg-columns{grid-template-columns:1fr}.sheet-grid{gap:5px}.sheet-stat{padding:9px}.sheet-stat strong{font-size:20px}#bottom .pill:nth-child(3){display:none}.rpg-modal{max-height:91vh}}
 
+
+.preview-head{width:54px;height:58px;border-radius:46% 46% 43% 43%;box-shadow:inset -5px -3px #00000012}
+.preview-eye{position:absolute;top:29px;width:5px;height:6px;border-radius:50%;background:#382d28}
+.preview-eye.left{left:15px}.preview-eye.right{right:15px}
+.preview-neck{position:absolute;top:66px;width:20px;height:20px;background:var(--skin,#d99b72);z-index:1;border-radius:4px}
+.preview-arm{position:absolute;top:82px;width:18px;height:65px;background:var(--shirt,#2b91a3);border-radius:11px;z-index:1;border:2px solid #ffffff16}
+.preview-arm.left{left:8px;transform:rotate(9deg)}.preview-arm.right{right:8px;transform:rotate(-9deg)}
+.preview-body{top:78px;width:68px;height:76px;border-radius:16px 16px 10px 10px;z-index:2}
+.preview-pants{top:147px;width:66px;height:42px;z-index:3}
+.preview-leg{position:absolute;top:169px;width:21px;height:28px;background:var(--pants,#264d63);z-index:2;border-radius:3px}
+.preview-leg.left{left:36px}.preview-leg.right{right:36px}
+.preview-boot{position:absolute;top:191px;width:25px;height:10px;background:#423b35;z-index:3;border-radius:3px 7px 3px 3px}
+.preview-boot.left{left:29px}.preview-boot.right{right:29px}
+
 @media(max-width:620px){.creator-layout{grid-template-columns:1fr}.creator-preview{min-height:185px}.preview-avatar{transform:scale(.82)}}
 @media(max-width:620px){#stats{top:10px;left:10px;min-width:170px;padding:10px 12px}#area{top:10px;right:10px;padding:9px 11px;min-width:110px}#bottom{bottom:10px;gap:5px}.pill{font-size:9px;padding:7px 8px}#actions{right:10px;bottom:52px}.shop-grid{grid-template-columns:1fr}#prompt{bottom:100px}}
 </style>
@@ -223,9 +237,13 @@ button{background:linear-gradient(135deg,#f0d18d,#bd8b43);color:#2c2518;border-r
       <div class="creator-preview">
         <div class="preview-avatar" id="avatar-preview">
           <div class="preview-hair" id="preview-hair"></div>
-          <div class="preview-head" id="preview-head"></div>
+          <div class="preview-head" id="preview-head"><i class="preview-eye left"></i><i class="preview-eye right"></i></div>
+          <div class="preview-neck"></div>
+          <div class="preview-arm left"></div><div class="preview-arm right"></div>
           <div class="preview-body" id="preview-body"></div>
           <div class="preview-pants" id="preview-pants"></div>
+          <div class="preview-leg left"></div><div class="preview-leg right"></div>
+          <div class="preview-boot left"></div><div class="preview-boot right"></div>
         </div>
       </div>
       <div class="creator-controls">
@@ -459,7 +477,7 @@ guideLabel.position.set(-7.2,4.8,18.1);scene.add(guideLabel);
 
 const state={
   coins:25,level:1,xp:0,wood:0,stone:0,berries:0,capacity:20,
-  health:100,stamina:100,attributePoints:0,skillPoints:0,
+  health:140,stamina:125,attributePoints:0,skillPoints:0,
   attributes:{strength:5,agility:5,vitality:5,focus:5},
   skills:{forager:0,trailblazer:0,merchant:0},className:'Wayfarer',
   appearance:{name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},
