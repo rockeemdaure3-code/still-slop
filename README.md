@@ -45,4 +45,4 @@ GitHub Pages publishing was not enabled by this code commit.
 
 ## Current testing status
 
-The game source has been committed. It has not yet been verified through an actual browser play-through in this environment. See the repository's latest commit for the current build.
+The committed JavaScript module passed a syntax check. A full interactive browser play-through has not yet been performed in this environment, so movement, collisions, gathering, upgrades, saving, and visual behavior still need hands-on browser verification.
