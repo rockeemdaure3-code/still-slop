@@ -42,6 +42,27 @@ button:hover{transform:translateY(-1px);filter:brightness(1.06)}button:disabled{
 .start-card{max-width:520px;text-align:center;padding:30px 28px;background:rgba(7,34,42,.84);border:1px solid #ffffff35;border-radius:22px;box-shadow:0 24px 70px #061f2770}
 .start-card h1{font-size:clamp(34px,7vw,58px);line-height:.98;margin:10px 0 12px;letter-spacing:-2px}.start-card h1 span{color:#a5f3c9}
 .start-card p{color:#c3dddc;line-height:1.55;font-size:14px}.start-card .hint{font-size:11px;color:#90b4b4;margin:16px 0}
+/* Character creator */
+#customize-btn{margin-top:10px;background:linear-gradient(135deg,#ffd66b,#f3a85d);color:#382615}
+#customizer .modal{width:min(760px,100%);max-height:88vh}
+.creator-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.creator-preview{min-height:250px;border:1px solid #ffffff24;border-radius:16px;background:radial-gradient(ellipse at 50% 65%,#438b75,#153d46 72%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.creator-preview:after{content:"";position:absolute;bottom:20px;width:150px;height:18px;border-radius:50%;background:#061d2480;filter:blur(8px)}
+.preview-avatar{position:relative;width:112px;height:205px;z-index:1;display:flex;align-items:center;justify-content:center}
+.preview-head{position:absolute;top:12px;width:58px;height:62px;border-radius:48% 48% 44% 44%;background:var(--skin,#d99b72);border:3px solid #ffffff20}
+.preview-hair{position:absolute;top:4px;width:64px;height:30px;border-radius:50% 50% 25% 25%;background:var(--hair,#34251e);z-index:2}
+.preview-hair.short{height:23px;width:60px;top:6px}
+.preview-hair.spiky{height:34px;width:68px;top:-2px;clip-path:polygon(0 45%,12% 12%,24% 38%,36% 0,50% 34%,65% 4%,78% 38%,100% 16%,94% 100%,5% 100%)}
+.preview-hair.bald{display:none}
+.preview-body{position:absolute;top:76px;width:76px;height:75px;border-radius:23px 23px 15px 15px;background:var(--shirt,#2b91a3);border:3px solid #ffffff20}
+.preview-pants{position:absolute;top:143px;width:70px;height:54px;background:var(--pants,#264d63);clip-path:polygon(0 0,100% 0,92% 100%,57% 100%,50% 25%,43% 100%,8% 100%)}
+.creator-controls{display:grid;gap:12px}
+.creator-controls label{display:grid;gap:6px;color:#d7e9e8;font-size:12px;font-weight:800}
+.creator-controls select,.creator-controls input[type=color]{width:100%;height:38px;border:1px solid #ffffff2b;border-radius:9px;background:#0b3039;color:#fff;padding:6px 9px;font:inherit}
+.color-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.creator-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.creator-actions .secondary{background:#ffffff18;color:#fff;border:1px solid #ffffff30}
+@media(max-width:620px){.creator-layout{grid-template-columns:1fr}.creator-preview{min-height:185px}.preview-avatar{transform:scale(.82)}}
 @media(max-width:620px){#stats{top:10px;left:10px;min-width:170px;padding:10px 12px}#area{top:10px;right:10px;padding:9px 11px;min-width:110px}#bottom{bottom:10px;gap:5px}.pill{font-size:9px;padding:7px 8px}#actions{right:10px;bottom:52px}.shop-grid{grid-template-columns:1fr}#prompt{bottom:100px}}
 </style>
 </head>
@@ -69,7 +90,7 @@ button:hover{transform:translateY(-1px);filter:brightness(1.06)}button:disabled{
     <div class="brand">A LITTLE PARADISE, A LOT TO DISCOVER</div>
     <h1>ISLE OF <span>FORTUNE</span></h1>
     <p>Explore a tropical island, gather wood and stone, find hidden treasures, and build up your fortune. The island is yours to explore.</p>
-    <button id="play-btn" style="font-size:15px;padding:13px 25px">PLAY ISLAND</button>
+    <button id="play-btn" style="font-size:15px;padding:13px 25px">PLAY ISLAND</button><br><button id="customize-btn" type="button">CUSTOMIZE CHARACTER</button>
     <div class="hint">WASD to move · Mouse to look · E to gather · I for inventory<br>Click the game to capture your mouse. Press ESC to release it.</div>
   </div>
 </div>
@@ -86,6 +107,33 @@ button:hover{transform:translateY(-1px);filter:brightness(1.06)}button:disabled{
     <div class="modal-head"><div><div class="brand">TRADER'S COVE</div><h2>Island Shop</h2></div><button class="close" data-close="shop">✕</button></div>
     <p class="muted">Spend your hard-earned coins on permanent upgrades. Prices rise with each purchase.</p>
     <div id="shop-grid" class="shop-grid"></div>
+  </div>
+</div>
+<div id="customizer" class="overlay">
+  <div class="modal panel">
+    <div class="modal-head"><div><div class="brand">MAKE YOUR MARK</div><h2>Character Studio</h2></div><button class="close" data-close="customizer">✕</button></div>
+    <p class="muted">Build your island explorer. Your look is saved with your island progress and appears on your character in the world.</p>
+    <div class="creator-layout">
+      <div class="creator-preview">
+        <div class="preview-avatar" id="avatar-preview">
+          <div class="preview-hair" id="preview-hair"></div>
+          <div class="preview-head" id="preview-head"></div>
+          <div class="preview-body" id="preview-body"></div>
+          <div class="preview-pants" id="preview-pants"></div>
+        </div>
+      </div>
+      <div class="creator-controls">
+        <label>Explorer name<input id="avatar-name" maxlength="18" placeholder="Island Explorer" /></label>
+        <label>Skin tone<select id="skin-choice"><option value="#f2c6a0">Warm sand</option><option value="#d99b72">Sun-kissed</option><option value="#a96845">Cocoa</option><option value="#70432f">Deep umber</option><option value="#f0d5bd">Porcelain</option></select></label>
+        <label>Hair style<select id="hair-style"><option value="short">Short</option><option value="spiky">Spiky</option><option value="bald">No hair</option></select></label>
+        <div class="color-row">
+          <label>Hair colour<input id="hair-color" type="color" value="#34251e"></label>
+          <label>Shirt colour<input id="shirt-color" type="color" value="#2b91a3"></label>
+        </div>
+        <label>Shorts colour<input id="pants-color" type="color" value="#264d63"></label>
+      </div>
+    </div>
+    <div class="creator-actions"><button class="secondary" id="randomize-avatar">Randomize</button><button id="save-avatar">Save appearance</button></div>
   </div>
 </div>
 <script type="module">
@@ -229,7 +277,11 @@ makeSign(0,-23,'NORTH COVE');
 
 // Player character
 const player=new THREE.Group();scene.add(player);
-const skin=mat(0xd99b72), shirt=mat(0x2b91a3), shorts=mat(0x264d63), boots=mat(0x443c35);
+const skin=mat(0xd99b72), shirt=mat(0x2b91a3), shorts=mat(0x264d63), boots=mat(0x443c35), hairMaterial=mat(0x2d3e3b);
+const hairGroup=new THREE.Group();player.add(hairGroup);
+const hairCap=addMesh(hairGroup,new THREE.SphereGeometry(.405,16,10),hairMaterial,0,2.61,-.035,1,.48,1.04);
+const hairFringe=addMesh(hairGroup,new THREE.BoxGeometry(.54,.13,.16),hairMaterial,0,2.55,.32,1,1,1);
+const explorerLabel=document.createElement('div');
 const torso=addMesh(player,new THREE.CapsuleGeometry(.48,.72,4,8),shirt,0,1.35,0);
 const head=addMesh(player,new THREE.SphereGeometry(.39,16,12),skin,0,2.35,0,1,.95,1);
 addMesh(player,new THREE.SphereGeometry(.42,12,8),mat(0x2d3e3b),0,2.63,-.03,1,.48,1.05);
@@ -248,6 +300,7 @@ const startPosition=player.position.clone();
 
 const state={
   coins:25,level:1,xp:0,wood:0,stone:0,berries:0,capacity:20,
+  appearance:{name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},
   axe:0,boots:0,bag:0,totalGathered:0,discovered:{},quests:{wood:false,stone:false,shell:false},
   inventoryOpen:false,shopOpen:false,started:false
 };
@@ -259,6 +312,44 @@ function loadGame(){
 }
 function saveGame(){try{localStorage.setItem('isle-fortune-save',JSON.stringify(state));}catch(e){console.warn('Save data could not be saved',e);}}
 loadGame();
+state.appearance=Object.assign({name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},state.appearance||{});
+function applyAppearance(){
+  const a=state.appearance;
+  skin.color.set(a.skin);hairMaterial.color.set(a.hair);shirt.color.set(a.shirt);shorts.color.set(a.pants);
+  hairCap.visible=a.hairStyle!=='bald';hairFringe.visible=a.hairStyle!=='bald';
+  hairCap.scale.set(1,a.hairStyle==='spiky'?.62:.48,1);
+  hairFringe.visible=a.hairStyle==='short';
+  hairCap.position.y=a.hairStyle==='spiky'?2.67:2.61;
+  $('avatar-name').value=a.name;$('skin-choice').value=a.skin;$('hair-style').value=a.hairStyle;
+  $('hair-color').value=a.hair;$('shirt-color').value=a.shirt;$('pants-color').value=a.pants;
+  $('preview-head').style.setProperty('--skin',a.skin);
+  $('preview-hair').style.setProperty('--hair',a.hair);$('preview-hair').className='preview-hair '+a.hairStyle;
+  $('preview-body').style.setProperty('--shirt',a.shirt);$('preview-pants').style.setProperty('--pants',a.pants);
+}
+function readAppearance(){
+  state.appearance={name:$('avatar-name').value.trim().slice(0,18)||'Island Explorer',skin:$('skin-choice').value,hair:$('hair-color').value,hairStyle:$('hair-style').value,shirt:$('shirt-color').value,pants:$('pants-color').value};
+  applyAppearance();saveGame();toast('Explorer appearance saved!');
+}
+function refreshPreview(){
+  $('preview-head').style.setProperty('--skin',$('skin-choice').value);
+  $('preview-hair').style.setProperty('--hair',$('hair-color').value);
+  $('preview-hair').className='preview-hair '+$('hair-style').value;
+  $('preview-body').style.setProperty('--shirt',$('shirt-color').value);
+  $('preview-pants').style.setProperty('--pants',$('pants-color').value);
+}
+['skin-choice','hair-style','hair-color','shirt-color','pants-color'].forEach(id=>$(id).addEventListener('input',refreshPreview));
+$('randomize-avatar').addEventListener('click',()=>{
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  $('skin-choice').value=pick(['#f2c6a0','#d99b72','#a96845','#70432f','#f0d5bd']);
+  $('hair-style').value=pick(['short','spiky','bald']);
+  $('hair-color').value=pick(['#34251e','#1b1b24','#b66b35','#d7c08a','#e6e0d5']);
+  $('shirt-color').value=pick(['#2b91a3','#d65b4a','#e2a83b','#7958a6','#3f9a66','#e8e3d7']);
+  $('pants-color').value=pick(['#264d63','#35404e','#7d4c38','#3c684f','#4c3b70']);
+  refreshPreview();
+});
+$('save-avatar').addEventListener('click',readAppearance);
+$('customize-btn').addEventListener('click',()=>{applyAppearance();openOverlay('customizer');});
+applyAppearance();
 const countItems=()=>state.wood+state.stone+state.berries;
 function addXP(amount){
   state.xp+=amount;
