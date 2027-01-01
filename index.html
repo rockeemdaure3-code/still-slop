@@ -62,6 +62,68 @@ button:hover{transform:translateY(-1px);filter:brightness(1.06)}button:disabled{
 .color-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .creator-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .creator-actions .secondary{background:#ffffff18;color:#fff;border:1px solid #ffffff30}
+
+/* RPG rebuild: parchment, brass, clear character-focused HUD */
+:root{--ink:#efe4c7;--panel:rgba(19,28,35,.94);--line:rgba(220,190,127,.3);--mint:#a9d8c1;--gold:#e8bd69}
+body{background:#15252d;color:#f3ead8}
+.panel{background:linear-gradient(145deg,rgba(29,42,48,.97),rgba(13,24,31,.96));border:1px solid rgba(224,190,122,.34);border-radius:13px;box-shadow:0 16px 42px #03090d70;backdrop-filter:blur(14px)}
+.brand{color:#e8bd69;letter-spacing:2.2px}
+#stats{min-width:245px;padding:14px 16px}
+.hero-name{font-family:Georgia,serif;font-size:19px;font-weight:700;margin:5px 0 9px;color:#fff4dc}
+.hero-class{font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#b9c8c1}
+.hero-bars{display:grid;gap:5px;margin:8px 0 10px}
+.hero-bar{height:7px;border-radius:10px;background:#ffffff1a;overflow:hidden}
+.hero-bar span{display:block;height:100%;width:100%;transition:width .2s}
+#health-fill{background:linear-gradient(90deg,#a74640,#e17d65)}
+#stamina-fill{background:linear-gradient(90deg,#b28a3d,#e9cc79)}
+#xp-fill{background:linear-gradient(90deg,#4a9c83,#b2d7a1)}
+.statline{font-size:12px;color:#d4d2c7;margin-top:6px}
+#area{border-radius:10px;border-color:#d9b16a55;background:#172830e8}
+#area small{color:#d6b875;letter-spacing:1.4px}
+#area strong{font-family:Georgia,serif;font-size:18px}
+#bottom{bottom:16px;gap:6px}
+.pill{border-radius:6px;background:#17272de8;border-color:#d9b16a55;color:#e8e1d2}
+kbd{background:#e7bd6940;border-color:#e7bd6977;color:#fff0cb}
+button{background:linear-gradient(135deg,#f0d18d,#bd8b43);color:#2c2518;border-radius:7px}
+#actions{gap:6px}
+.action{background:#18282eea;color:#f3e8d2;border:1px solid #ddba765e;border-radius:7px}
+#toast{background:#172d32f5;border-color:#d7b46a;color:#f9edce}
+#prompt{border-radius:6px;background:#17272df2;border-color:#d5ae6955;color:#f4e8ca}
+#start{background:radial-gradient(ellipse at 50% 40%,#58736355,#101c24ed 72%),linear-gradient(180deg,#243f44aa,#0a1822f2)}
+.start-card{max-width:590px;border-radius:14px;background:linear-gradient(150deg,#1c3037f5,#101d25f7);border:1px solid #d7b46a70;box-shadow:0 30px 90px #02080cbb}
+.start-card h1{font-family:Georgia,serif;font-weight:700;letter-spacing:-1.7px}
+.start-card h1 span{color:#e8bd69}
+.start-card p{color:#d2d6c9}
+#customize-btn{background:transparent;color:#efd9a9;border:1px solid #dbb46c88}
+.modal{border-radius:12px}
+.modal h2{font-family:Georgia,serif;color:#fff0d1}
+.close{border-radius:6px}
+.overlay{background:#071117d9;backdrop-filter:blur(9px)}
+.rpg-modal{width:min(760px,100%);max-height:88vh}
+.rpg-kicker{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#d6ae64;font-weight:900}
+.rpg-subtitle{font-family:Georgia,serif;font-size:25px;margin:4px 0 5px}
+.sheet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}
+.sheet-stat{padding:12px;border:1px solid #d4b16b35;background:#ffffff08;border-radius:8px}
+.sheet-stat strong{display:block;font:700 24px Georgia,serif;color:#f0d18d}
+.sheet-stat small{color:#b5c0b9;font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.attribute-row,.skill-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #ffffff18}
+.attribute-row strong,.skill-row strong{color:#f7ecd4}
+.attribute-row small,.skill-row small{display:block;color:#acb9b3;font-size:11px;margin-top:2px}
+.attribute-row button,.skill-row button{min-width:82px;padding:7px 9px;font-size:11px}
+.attribute-value{font:700 17px Georgia,serif;color:#ebc578;min-width:24px;text-align:center}
+.rpg-section-title{font:700 17px Georgia,serif;color:#f1d9a7;margin:18px 0 8px}
+.rpg-columns{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.quest-card{padding:13px;margin-top:9px;border:1px solid #d7b46a39;background:#ffffff08;border-radius:8px}
+.quest-card h3{font:700 16px Georgia,serif;margin:0 0 5px;color:#f2d79f}
+.quest-card p{font-size:12px;color:#bbc7c0;line-height:1.4;margin:0 0 9px}
+.quest-meta{display:flex;justify-content:space-between;color:#d8bf8a;font-size:11px}
+.quest-track{height:6px;margin-top:7px;background:#ffffff1b;border-radius:8px;overflow:hidden}
+.quest-track span{display:block;height:100%;background:#c5a05e}
+.class-select{width:100%;padding:10px;border:1px solid #d7b46a55;border-radius:7px;background:#13272e;color:#f5e8cb}
+.creator-preview{background:radial-gradient(ellipse at 50% 70%,#5c8068,#172d35 72%)}
+.preview-avatar{transform:scale(1.05)}
+@media(max-width:620px){#stats{min-width:190px;padding:10px 11px}.hero-name{font-size:16px}.hero-bars{margin:6px 0}.rpg-columns{grid-template-columns:1fr}.sheet-grid{gap:5px}.sheet-stat{padding:9px}.sheet-stat strong{font-size:20px}#bottom .pill:nth-child(3){display:none}.rpg-modal{max-height:91vh}}
+
 @media(max-width:620px){.creator-layout{grid-template-columns:1fr}.creator-preview{min-height:185px}.preview-avatar{transform:scale(.82)}}
 @media(max-width:620px){#stats{top:10px;left:10px;min-width:170px;padding:10px 12px}#area{top:10px;right:10px;padding:9px 11px;min-width:110px}#bottom{bottom:10px;gap:5px}.pill{font-size:9px;padding:7px 8px}#actions{right:10px;bottom:52px}.shop-grid{grid-template-columns:1fr}#prompt{bottom:100px}}
 </style>
@@ -70,28 +132,33 @@ button:hover{transform:translateY(-1px);filter:brightness(1.06)}button:disabled{
 <div id="game"></div>
 <div class="hud">
   <div id="stats" class="panel">
-    <div class="brand">ISLE OF FORTUNE</div>
+    <div class="brand">ADVENTURER'S LEDGER</div>
+    <div class="hero-name" id="hero-name">Island Explorer</div>
+    <div class="hero-class" id="hero-class">Wayfarer · Level 1</div>
+    <div class="hero-bars">
+      <div class="hero-bar"><span id="health-fill"></span></div>
+      <div class="hero-bar"><span id="stamina-fill"></span></div>
+      <div class="hero-bar"><span id="xp-fill"></span></div>
+    </div>
     <div class="statline"><span>Coins</span><strong id="coins">0</strong></div>
-    <div class="statline"><span>Level</span><strong id="level">1</strong></div>
     <div class="statline"><span>Backpack</span><strong id="capacity">0 / 20</strong></div>
-    <div id="xp-wrap"><div id="xp-fill"></div></div>
   </div>
   <div id="area" class="panel"><small>EXPLORING</small><strong id="area-name">Sunny Shore</strong></div>
   <div id="crosshair"></div>
   <div id="prompt"></div>
   <div id="toast"></div>
   <div id="bottom">
-    <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>Mouse</kbd> Look</div><div class="pill"><kbd>E</kbd> Gather / Use</div><div class="pill"><kbd>I</kbd> Inventory</div>
+    <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>Mouse</kbd> Look</div><div class="pill"><kbd>E</kbd> Interact</div><div class="pill"><kbd>J</kbd> Journal</div>
   </div>
-  <div id="actions"><button class="action" id="inventory-btn">Inventory</button><button class="action" id="shop-btn">Island Shop</button></div>
+  <div id="actions"><button class="action" id="character-btn">Character <kbd>C</kbd></button><button class="action" id="journal-btn">Journal <kbd>J</kbd></button><button class="action" id="inventory-btn">Pack <kbd>I</kbd></button><button class="action" id="shop-btn">Trader</button></div>
 </div>
 <div id="start">
   <div class="start-card">
-    <div class="brand">A LITTLE PARADISE, A LOT TO DISCOVER</div>
+    <div class="brand">A LIVING ISLAND RPG</div>
     <h1>ISLE OF <span>FORTUNE</span></h1>
-    <p>Explore a tropical island, gather wood and stone, find hidden treasures, and build up your fortune. The island is yours to explore.</p>
-    <button id="play-btn" style="font-size:15px;padding:13px 25px">PLAY ISLAND</button><br><button id="customize-btn" type="button">CUSTOMIZE CHARACTER</button>
-    <div class="hint">WASD to move · Mouse to look · E to gather · I for inventory<br>Click the game to capture your mouse. Press ESC to release it.</div>
+    <p>Build your legend from the shoreline up. Explore forgotten places, meet the islanders, complete quests, develop your skills and uncover the secrets of the old coast.</p>
+    <button id="play-btn" style="font-size:15px;padding:13px 25px">BEGIN ADVENTURE</button><br><button id="customize-btn" type="button">CUSTOMIZE CHARACTER</button>
+    <div class="hint">WASD to move · Mouse to look · E to interact · C character · J journal · I inventory<br>Click the world to capture your mouse. Press ESC to release it.</div>
   </div>
 </div>
 <div id="inventory" class="overlay">
@@ -109,6 +176,45 @@ button:hover{transform:translateY(-1px);filter:brightness(1.06)}button:disabled{
     <div id="shop-grid" class="shop-grid"></div>
   </div>
 </div>
+
+<div id="character-sheet" class="overlay">
+  <div class="modal panel rpg-modal">
+    <div class="modal-head"><div><div class="rpg-kicker">Adventurer record</div><h2>Character</h2></div><button class="close" data-close="character-sheet">✕</button></div>
+    <div class="rpg-columns">
+      <div>
+        <div class="rpg-subtitle" id="sheet-name">Island Explorer</div>
+        <p class="muted" id="sheet-class">Wayfarer · A newcomer with a chance to become a legend.</p>
+        <label class="rpg-kicker" for="class-choice">Path</label>
+        <select id="class-choice" class="class-select">
+          <option value="Wayfarer">Wayfarer — balanced traveller</option>
+          <option value="Ranger">Ranger — swift and resourceful</option>
+          <option value="Warden">Warden — sturdy and resilient</option>
+          <option value="Merchant">Merchant — skilled trader</option>
+        </select>
+        <div class="sheet-grid">
+          <div class="sheet-stat"><strong id="sheet-level">1</strong><small>Level</small></div>
+          <div class="sheet-stat"><strong id="sheet-xp">0</strong><small>Experience</small></div>
+          <div class="sheet-stat"><strong id="sheet-points">0</strong><small>Attribute points</small></div>
+        </div>
+        <div class="rpg-section-title">Attributes</div>
+        <div id="attribute-list"></div>
+      </div>
+      <div>
+        <div class="rpg-section-title" style="margin-top:0">Skill paths</div>
+        <p class="muted">Spend skill points to specialize your adventurer. Each skill has three ranks.</p>
+        <div id="skill-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="journal" class="overlay">
+  <div class="modal panel rpg-modal">
+    <div class="modal-head"><div><div class="rpg-kicker">Field notes</div><h2>Quest Journal</h2></div><button class="close" data-close="journal">✕</button></div>
+    <p class="muted">The island is full of small jobs, old stories and discoveries. Your progress is recorded here.</p>
+    <div id="quest-list"></div>
+  </div>
+</div>
+
 <div id="customizer" class="overlay">
   <div class="modal panel">
     <div class="modal-head"><div><div class="brand">MAKE YOUR MARK</div><h2>Character Studio</h2></div><button class="close" data-close="customizer">✕</button></div>
@@ -275,31 +381,87 @@ makeSign(-15,-17,'JUNGLE GROVE');
 makeSign(17,-16,'STONE RIDGE');
 makeSign(0,-23,'NORTH COVE');
 
-// Player character
+// Human character rig: distinct silhouette, layered clothing, face, hair and articulated limbs.
 const player=new THREE.Group();scene.add(player);
-const skin=mat(0xd99b72), shirt=mat(0x2b91a3), shorts=mat(0x264d63), boots=mat(0x443c35), hairMaterial=mat(0x2d3e3b);
-const hairGroup=new THREE.Group();player.add(hairGroup);
-const hairCap=addMesh(hairGroup,new THREE.SphereGeometry(.405,16,10),hairMaterial,0,2.61,-.035,1,.48,1.04);
-const hairFringe=addMesh(hairGroup,new THREE.BoxGeometry(.54,.13,.16),hairMaterial,0,2.55,.32,1,1,1);
-const explorerLabel=document.createElement('div');
-const torso=addMesh(player,new THREE.CapsuleGeometry(.48,.72,4,8),shirt,0,1.35,0);
-const head=addMesh(player,new THREE.SphereGeometry(.39,16,12),skin,0,2.35,0,1,.95,1);
-// Hair is rendered by the customizable hair group below.
-const leftArm=new THREE.Group();leftArm.position.set(-.53,1.7,0);player.add(leftArm);
-addMesh(leftArm,new THREE.CapsuleGeometry(.13,.56,3,7),skin,0,-.34,0);
-const rightArm=new THREE.Group();rightArm.position.set(.53,1.7,0);player.add(rightArm);
-addMesh(rightArm,new THREE.CapsuleGeometry(.13,.56,3,7),skin,0,-.34,0);
-const leftLeg=new THREE.Group();leftLeg.position.set(-.23,.78,0);player.add(leftLeg);
-addMesh(leftLeg,new THREE.CapsuleGeometry(.17,.56,3,7),shorts,0,-.34,0);
-addMesh(leftLeg,new THREE.BoxGeometry(.34,.18,.48),boots,0,-.72,-.08);
-const rightLeg=new THREE.Group();rightLeg.position.set(.23,.78,0);player.add(rightLeg);
-addMesh(rightLeg,new THREE.CapsuleGeometry(.17,.56,3,7),shorts,0,-.34,0);
-addMesh(rightLeg,new THREE.BoxGeometry(.34,.18,.48),boots,0,-.72,-.08);
-player.position.set(0,1.43,11);
+function makeHumanRig(options={}) {
+  const rig=new THREE.Group();
+  const sk=mat(options.skin||0xd99b72), top=mat(options.shirt||0x2b91a3), trouser=mat(options.pants||0x264d63);
+  const hair=mat(options.hair||0x30251f), shoe=mat(options.boots||0x423b35);
+  const dark=mat(options.detail||0x47372c), white=mat(0xf2eadb), iris=mat(0x342a24);
+  addMesh(rig,new THREE.CapsuleGeometry(.27,.19,4,10),trouser,0,.91,0,1,.9,.82);
+  const leftLeg=new THREE.Group();leftLeg.position.set(-.19,.91,0);rig.add(leftLeg);
+  addMesh(leftLeg,new THREE.CapsuleGeometry(.135,.31,4,9),trouser,0,-.29,0,1,1,.92);
+  addMesh(leftLeg,new THREE.SphereGeometry(.135,12,8),trouser,0,-.57,0);
+  addMesh(leftLeg,new THREE.CapsuleGeometry(.115,.34,4,9),trouser,0,-.82,0,1,1,.9);
+  addMesh(leftLeg,new THREE.BoxGeometry(.28,.17,.48),shoe,0,-1.08,.09);
+  addMesh(leftLeg,new THREE.BoxGeometry(.29,.055,.49),dark,0,-1.17,.09);
+  const rightLeg=new THREE.Group();rightLeg.position.set(.19,.91,0);rig.add(rightLeg);
+  addMesh(rightLeg,new THREE.CapsuleGeometry(.135,.31,4,9),trouser,0,-.29,0,1,1,.92);
+  addMesh(rightLeg,new THREE.SphereGeometry(.135,12,8),trouser,0,-.57,0);
+  addMesh(rightLeg,new THREE.CapsuleGeometry(.115,.34,4,9),trouser,0,-.82,0,1,1,.9);
+  addMesh(rightLeg,new THREE.BoxGeometry(.28,.17,.48),shoe,0,-1.08,.09);
+  addMesh(rightLeg,new THREE.BoxGeometry(.29,.055,.49),dark,0,-1.17,.09);
+  addMesh(rig,new THREE.CapsuleGeometry(.34,.57,5,12),top,0,1.47,0,1.02,1,.82);
+  addMesh(rig,new THREE.SphereGeometry(.37,14,10),top,0,1.83,0,1.1,.48,.82);
+  addMesh(rig,new THREE.TorusGeometry(.29,.045,8,24),dark,0,1.02,0,1,1,.82).rotation.x=Math.PI/2;
+  addMesh(rig,new THREE.BoxGeometry(.11,.42,.055),dark,.17,1.48,.295,.8,1,1);
+  addMesh(rig,new THREE.BoxGeometry(.3,.29,.16),dark,.38,1.2,-.14);
+  addMesh(rig,new THREE.BoxGeometry(.19,.14,.025),mat(0xd5ad63),0,1.04,.31);
+  addMesh(rig,new THREE.CylinderGeometry(.105,.12,.2,12),sk,0,2.02,0);
+  addMesh(rig,new THREE.SphereGeometry(.285,20,16),sk,0,2.31,.015,1,1.05,.9);
+  addMesh(rig,new THREE.SphereGeometry(.09,10,8),sk,-.28,2.31,0,1,1,.65);
+  addMesh(rig,new THREE.SphereGeometry(.09,10,8),sk,.28,2.31,0,1,1,.65);
+  [-.105,.105].forEach(x=>{
+    addMesh(rig,new THREE.SphereGeometry(.045,10,8),white,x,2.34,.255,1,1,.5);
+    addMesh(rig,new THREE.SphereGeometry(.022,8,6),iris,x,2.34,.279,1,1,.6);
+    addMesh(rig,new THREE.BoxGeometry(.11,.027,.035),hair,x,2.415,.25,1,1,1);
+  });
+  addMesh(rig,new THREE.SphereGeometry(.045,9,7),sk,0,2.25,.285,.8,1,.8);
+  addMesh(rig,new THREE.BoxGeometry(.105,.018,.02),dark,0,2.17,.272);
+  const hairGroup=new THREE.Group();rig.add(hairGroup);
+  const hairCap=addMesh(hairGroup,new THREE.SphereGeometry(.29,16,12),hair,0,2.51,-.015,1,.52,1);
+  const hairFringe=addMesh(hairGroup,new THREE.BoxGeometry(.48,.13,.14),hair,0,2.43,.225,1,1,1);
+  const spikes=new THREE.Group();hairGroup.add(spikes);
+  for(let i=0;i<7;i++){
+    const a=i*Math.PI*2/7;
+    const spike=addMesh(spikes,new THREE.ConeGeometry(.075,.27,7),hair,Math.cos(a)*.17,2.64,Math.sin(a)*.17,1,1,1);
+    spike.rotation.z=Math.cos(a)*-.38;spike.rotation.x=Math.sin(a)*.38;
+  }
+  const makeArm=(side)=>{
+    const arm=new THREE.Group();arm.position.set(side*.39,1.82,0);rig.add(arm);
+    addMesh(arm,new THREE.CapsuleGeometry(.13,.32,4,9),top,0,-.25,0,1,1,.95);
+    addMesh(arm,new THREE.SphereGeometry(.125,10,8),sk,0,-.52,0);
+    addMesh(arm,new THREE.CapsuleGeometry(.095,.34,4,9),sk,0,-.78,0,1,1,.94);
+    addMesh(arm,new THREE.SphereGeometry(.105,10,8),sk,0,-1.0,.015,1,.9,.85);
+    return arm;
+  };
+  const leftArm=makeArm(-1),rightArm=makeArm(1);
+  addMesh(rig,new THREE.BoxGeometry(.42,.56,.2),mat(0x725039),0,1.43,-.36);
+  addMesh(rig,new THREE.BoxGeometry(.48,.09,.22),mat(0x98704c),0,1.67,-.36);
+  return {model:rig,skin:sk,shirt:top,pants:trouser,hairMaterial:hair,boots:shoe,hairCap,hairFringe,spikes,leftArm,rightArm,leftLeg,rightLeg};
+}
+const avatar=makeHumanRig();
+player.add(avatar.model);
+const skin=avatar.skin,shirt=avatar.shirt,shorts=avatar.pants,hairMaterial=avatar.hairMaterial;
+const hairCap=avatar.hairCap,hairFringe=avatar.hairFringe,spikes=avatar.spikes;
+const leftArm=avatar.leftArm,rightArm=avatar.rightArm,leftLeg=avatar.leftLeg,rightLeg=avatar.rightLeg;
+player.position.set(0,1.39,11);
 const startPosition=player.position.clone();
+const guide=makeHumanRig({skin:0xa96845,shirt:0x9a7045,pants:0x334c46,hair:0x241c18,detail:0x513b2b});
+guide.model.scale.setScalar(.94);
+guide.model.position.set(-7.2,1.39,18.1);
+guide.model.rotation.y=-.48;
+scene.add(guide.model);
+const guideLabelCanvas=document.createElement('canvas');guideLabelCanvas.width=512;guideLabelCanvas.height=96;
+const guideCtx=guideLabelCanvas.getContext('2d');guideCtx.fillStyle='#f5e6c6';guideCtx.font='bold 42px Georgia';guideCtx.textAlign='center';guideCtx.fillText('MIRA  ·  PATHFINDER',256,58);
+const guideLabel=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(guideLabelCanvas),transparent:true,depthWrite:false}));
+guideLabel.position.set(-7.2,4.55,18.1);scene.add(guideLabel);
 
 const state={
   coins:25,level:1,xp:0,wood:0,stone:0,berries:0,capacity:20,
+  health:100,stamina:100,attributePoints:0,skillPoints:0,
+  attributes:{strength:5,agility:5,vitality:5,focus:5},
+  skills:{forager:0,trailblazer:0,merchant:0},className:'Wayfarer',
   appearance:{name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},
   axe:0,boots:0,bag:0,totalGathered:0,discovered:{},quests:{wood:false,stone:false,shell:false},
   inventoryOpen:false,shopOpen:false,started:false
@@ -313,13 +475,19 @@ function loadGame(){
 function saveGame(){try{localStorage.setItem('isle-fortune-save',JSON.stringify(state));}catch(e){console.warn('Save data could not be saved',e);}}
 loadGame();
 state.appearance=Object.assign({name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},state.appearance||{});
+state.attributes=Object.assign({strength:5,agility:5,vitality:5,focus:5},state.attributes||{});
+state.skills=Object.assign({forager:0,trailblazer:0,merchant:0},state.skills||{});
+state.className=state.className||'Wayfarer';
+state.health=Number.isFinite(state.health)?state.health:100;
+state.stamina=Number.isFinite(state.stamina)?state.stamina:100;
+state.attributePoints=state.attributePoints||0;state.skillPoints=state.skillPoints||0;
 function applyAppearance(){
   const a=state.appearance;
   skin.color.set(a.skin);hairMaterial.color.set(a.hair);shirt.color.set(a.shirt);shorts.color.set(a.pants);
-  hairCap.visible=a.hairStyle!=='bald';hairFringe.visible=a.hairStyle!=='bald';
-  hairCap.scale.set(1,a.hairStyle==='spiky'?.62:.48,1);
-  hairFringe.visible=a.hairStyle==='short';
-  hairCap.position.y=a.hairStyle==='spiky'?2.67:2.61;
+  hairCap.visible=a.hairStyle!=='bald';hairFringe.visible=a.hairStyle==='short';
+  spikes.visible=a.hairStyle==='spiky';
+  hairCap.scale.set(1,a.hairStyle==='spiky'?.56:.52,1);
+  hairCap.position.y=a.hairStyle==='spiky'?2.53:2.51;
   $('avatar-name').value=a.name;$('skin-choice').value=a.skin;$('hair-style').value=a.hairStyle;
   $('hair-color').value=a.hair;$('shirt-color').value=a.shirt;$('pants-color').value=a.pants;
   $('preview-head').style.setProperty('--skin',a.skin);
@@ -353,7 +521,7 @@ applyAppearance();
 const countItems=()=>state.wood+state.stone+state.berries;
 function addXP(amount){
   state.xp+=amount;
-  while(state.xp>=xpNeeded()){state.xp-=xpNeeded();state.level++;state.coins+=25;toast('Level up! Level '+state.level+' · +25 coins');}
+  while(state.xp>=xpNeeded()){state.xp-=xpNeeded();state.level++;state.coins+=25;state.attributePoints++;state.skillPoints++;state.health=Math.min(100+state.attributes.vitality*8,state.health+25);toast('Level up! Level '+state.level+' · +1 attribute · +1 skill point');}
 }
 function toast(message){
   $('toast').textContent=message;$('toast').classList.add('show');
@@ -361,14 +529,18 @@ function toast(message){
 }
 function updateHUD(){
   $('coins').textContent=state.coins.toLocaleString();
-  $('level').textContent=state.level;
   $('capacity').textContent=countItems()+' / '+state.capacity;
+  $('hero-name').textContent=state.appearance.name;
+  $('hero-class').textContent=state.className+' · Level '+state.level;
+  $('health-fill').style.width=Math.min(100,state.health/(100+state.attributes.vitality*8)*100)+'%';
+  $('stamina-fill').style.width=Math.min(100,state.stamina/(100+state.attributes.agility*5)*100)+'%';
   $('xp-fill').style.width=Math.min(100,state.xp/xpNeeded()*100)+'%';
 }
 function checkQuests(){
   if(!state.quests.wood&&state.wood>=5){state.quests.wood=true;state.coins+=30;addXP(25);toast('Quest complete: Timber starter · +30 coins');}
   if(!state.quests.stone&&state.stone>=5){state.quests.stone=true;state.coins+=35;addXP(25);toast('Quest complete: Rock collector · +35 coins');}
   if(!state.quests.shell&&state.totalGathered>=10){state.quests.shell=true;state.coins+=50;addXP(35);toast('Quest complete: Island explorer · +50 coins');}
+  renderJournal();
 }
 function addResource(type,amount){
   const space=state.capacity-countItems(),actual=Math.max(0,Math.min(space,amount));
@@ -415,11 +587,75 @@ function buyUpgrade(id){
   toast(u.name+' upgraded!');updateHUD();renderShop();saveGame();
 }
 function sellResources(){
-  const earned=state.wood*5+state.stone*7+state.berries*4;
+  const multiplier=1+state.skills.merchant*.1;
+  const earned=Math.floor((state.wood*5+state.stone*7+state.berries*4)*multiplier);
   if(!earned)return;
   state.coins+=earned;state.wood=0;state.stone=0;state.berries=0;
-  toast('Sold your resources for '+earned+' coins');updateHUD();renderInventory();renderShop();saveGame();
+  toast('Sold your resources for '+earned+' coins');updateHUD();renderInventory();renderShop();renderJournal();renderCharacterSheet();saveGame();
 }
+
+const attributeInfo=[
+  ['strength','Strength','Improves the amount gathered from each resource.'],
+  ['agility','Agility','Improves movement and maximum stamina.'],
+  ['vitality','Vitality','Increases your maximum health.'],
+  ['focus','Focus','Improves experience gained from discoveries.']
+];
+const skillInfo=[
+  ['forager','Forager','Gather extra materials from natural resources.'],
+  ['trailblazer','Trailblazer','Move faster across the island.'],
+  ['merchant','Merchant','Earn more coins when selling resources.']
+];
+function renderCharacterSheet(){
+  $('sheet-name').textContent=state.appearance.name;
+  $('sheet-class').textContent=state.className+' · A newcomer with a chance to become a legend.';
+  $('sheet-level').textContent=state.level;
+  $('sheet-xp').textContent=state.xp+' / '+xpNeeded();
+  $('sheet-points').textContent=state.attributePoints;
+  $('class-choice').value=state.className;
+  const attrs=$('attribute-list');attrs.innerHTML='';
+  attributeInfo.forEach(([id,name,desc])=>{
+    const row=document.createElement('div');row.className='attribute-row';
+    const info=document.createElement('div');info.innerHTML='<strong>'+name+'</strong><small>'+desc+'</small>';
+    const value=document.createElement('span');value.className='attribute-value';value.textContent=state.attributes[id];
+    const btn=document.createElement('button');btn.textContent='+';btn.disabled=state.attributePoints<=0||state.attributes[id]>=20;
+    btn.addEventListener('click',()=>{if(state.attributePoints<=0||state.attributes[id]>=20)return;state.attributes[id]++;state.attributePoints--;state.health=Math.min(100+state.attributes.vitality*8,state.health);renderCharacterSheet();updateHUD();saveGame();});
+    row.append(info,value,btn);attrs.appendChild(row);
+  });
+  const skills=$('skill-list');skills.innerHTML='';
+  skillInfo.forEach(([id,name,desc])=>{
+    const row=document.createElement('div');row.className='skill-row';
+    const info=document.createElement('div');info.innerHTML='<strong>'+name+' · Rank '+state.skills[id]+'/3</strong><small>'+desc+'</small>';
+    const btn=document.createElement('button');btn.textContent=state.skills[id]>=3?'Mastered':'Learn · 1 point';btn.disabled=state.skillPoints<=0||state.skills[id]>=3;
+    btn.addEventListener('click',()=>{if(state.skillPoints<=0||state.skills[id]>=3)return;state.skillPoints--;state.skills[id]++;renderCharacterSheet();updateHUD();saveGame();});
+    row.append(info,btn);skills.appendChild(row);
+  });
+  if(!$('skill-points-note')){const note=document.createElement('p');note.id='skill-points-note';note.className='muted';skills.parentElement.appendChild(note);}
+  $('skill-points-note').textContent='Available skill points: '+state.skillPoints;
+}
+function renderJournal(){
+  const entries=[
+    {id:'wood',title:'Timber for the Trail',desc:'Gather 5 pieces of wood from the palms around Sunny Shore.',progress:Math.min(5,state.wood),goal:5,reward:'30 coins + 25 XP'},
+    {id:'stone',title:'A Solid Foundation',desc:'Collect 5 stone from the rocky outcrops around the island.',progress:Math.min(5,state.stone),goal:5,reward:'35 coins + 25 XP'},
+    {id:'shell',title:'A Curious Collector',desc:'Gather 10 resources of any kind and prove you know the island.',progress:Math.min(10,state.totalGathered),goal:10,reward:'50 coins + 35 XP'}
+  ];
+  const host=$('quest-list');host.innerHTML='';
+  entries.forEach(q=>{
+    const done=!!state.quests[q.id],card=document.createElement('div');card.className='quest-card';
+    const title=document.createElement('h3');title.textContent=(done?'✓ ':'')+q.title;
+    const desc=document.createElement('p');desc.textContent=q.desc;
+    const meta=document.createElement('div');meta.className='quest-meta';
+    const progress=document.createElement('span');progress.textContent=done?'Completed':q.progress+' / '+q.goal;
+    const reward=document.createElement('span');reward.textContent=done?'Reward claimed':q.reward;
+    const track=document.createElement('div');track.className='quest-track';const fill=document.createElement('span');fill.style.width=(done?100:q.progress/q.goal*100)+'%';track.appendChild(fill);
+    meta.append(progress,reward);card.append(title,desc,meta,track);host.appendChild(card);
+  });
+  const found=Object.keys(state.discovered||{}).filter(k=>state.discovered[k]).length;
+  const note=document.createElement('p');note.className='muted';note.style.marginTop='14px';note.textContent='Island regions discovered: '+found+' / '+areas.length+'. Keep exploring the coastline and inland paths.';host.appendChild(note);
+}
+$('character-btn').addEventListener('click',()=>{renderCharacterSheet();openOverlay('character-sheet');});
+$('journal-btn').addEventListener('click',()=>{renderJournal();openOverlay('journal');});
+$('class-choice').addEventListener('change',e=>{state.className=e.target.value;toast('Path changed to '+state.className);updateHUD();saveGame();renderCharacterSheet();});
+
 $('sell-btn').addEventListener('click',sellResources);
 $('inventory-btn').addEventListener('click',()=>{renderInventory();openOverlay('inventory');});
 $('shop-btn').addEventListener('click',()=>{renderShop();openOverlay('shop');});
@@ -429,7 +665,9 @@ $('play-btn').addEventListener('click',()=>{state.started=true;$('start').style.
 document.addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(e.code==='KeyI'&&!e.repeat){renderInventory();$('inventory').classList.toggle('open');}
-  if(e.code==='Escape'){closeOverlay('inventory');closeOverlay('shop');}
+  if(e.code==='KeyC'&&!e.repeat){renderCharacterSheet();$('character-sheet').classList.toggle('open');}
+  if(e.code==='KeyJ'&&!e.repeat){renderJournal();$('journal').classList.toggle('open');}
+  if(e.code==='Escape'){['inventory','shop','character-sheet','journal','customizer'].forEach(closeOverlay);}
   if(e.code==='KeyE'&&!e.repeat&&state.started&&!$('inventory').classList.contains('open')&&!$('shop').classList.contains('open'))interact();
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -458,7 +696,8 @@ function interact(){
   if(!target){toast('Nothing nearby to interact with.');return;}
   if(target.special==='shop'){renderShop();openOverlay('shop');return;}
   if(target.special==='dock'){toast('A quiet spot to watch the waves.');return;}
-  const amount=target.amount+state.axe;
+  const strengthBonus=Math.floor(Math.max(0,state.attributes.strength-5)/4);
+  const amount=target.amount+state.axe+strengthBonus+state.skills.forager;
   addResource(target.resource,amount);
   target.active=false;target.group.visible=false;target.respawnAt=performance.now()+26000;
   gatherLock=.3;
@@ -494,7 +733,9 @@ function movePlayer(dt){
   const moving=direction.lengthSq()>0;
   if(moving){
     direction.normalize();
-    const speed=5.2+state.boots*.8;
+    const sprinting=(keys.ShiftLeft||keys.ShiftRight)&&state.stamina>0;
+    const speed=(5.2+state.boots*.8+(state.attributes.agility-5)*.12+state.skills.trailblazer*.45)*(sprinting?1.65:1);
+    if(sprinting)state.stamina=Math.max(0,state.stamina-28*dt);else state.stamina=Math.min(100+state.attributes.agility*5,state.stamina+17*dt);
     const dx=direction.x*speed*dt,dz=direction.z*speed*dt;
     const nextX=player.position.x+dx,nextZ=player.position.z+dz;
     const dist=Math.hypot(nextX,nextZ);
@@ -506,23 +747,24 @@ function movePlayer(dt){
     }
     player.rotation.y=yaw;
     walkTime+=dt*(7+state.boots);
-    const swing=Math.sin(walkTime)*.62;
-    leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.8;rightArm.rotation.x=swing*.8;
+    const swing=Math.sin(walkTime)*.48;
+    leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.68;rightArm.rotation.x=swing*.68;
   }else{
     leftLeg.rotation.x*=.82;rightLeg.rotation.x*=.82;leftArm.rotation.x*=.82;rightArm.rotation.x*=.82;
   }
-  if(keys.ShiftLeft||keys.ShiftRight){} // Keep movement simple and consistent.
+  if(!moving)state.stamina=Math.min(100+state.attributes.agility*5,state.stamina+18*dt);
 }
 const cameraTarget=new THREE.Vector3();
 function updateCamera(){
   const c=Math.cos(pitch),s=Math.sin(pitch);
   const offset=new THREE.Vector3(Math.sin(yaw)*c*8.2,s*8.2,Math.cos(yaw)*c*8.2);
   camera.position.copy(player.position).add(offset);camera.position.y+=1.6;
-  cameraTarget.set(player.position.x,player.position.y+1.25,player.position.z);
+  cameraTarget.set(player.position.x,player.position.y+1.75,player.position.z);
   camera.lookAt(cameraTarget);
 }
 function updateObjects(now,dt){
   nodes.forEach(n=>{if(!n.active&&now>n.respawnAt){n.active=true;n.group.visible=true;}});
+  guide.model.rotation.y += dt*.025;
   pickups.forEach(p=>{
     if(!p.active&&now>p.respawnAt){p.active=true;p.group.visible=true;}
     if(p.active){p.group.rotation.y+=dt*.8;p.group.position.y=1.42+Math.sin(now*.002+p.position.x)*.14;
@@ -543,7 +785,7 @@ function animate(){
     if(now-lastAreaUpdate>600){updateArea();lastAreaUpdate=now;}
     updatePrompt();updateCamera();
   }else{
-    camera.position.set(0,9,31);camera.lookAt(0,1,0);
+    camera.position.set(0,9,31);camera.lookAt(0,1.5,0);
   }
   const t=now*.00025;ocean.material.color.setHSL(.52,.64,.43+Math.sin(t)*.018);
   renderer.render(scene,camera);
