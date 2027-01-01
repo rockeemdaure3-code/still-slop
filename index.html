@@ -140,6 +140,14 @@ button{background:linear-gradient(135deg,#f0d18d,#bd8b43);color:#2c2518;border-r
 
 @media(max-width:620px){.creator-layout{grid-template-columns:1fr}.creator-preview{min-height:185px}.preview-avatar{transform:scale(.82)}}
 @media(max-width:620px){#stats{top:10px;left:10px;min-width:170px;padding:10px 12px}#area{top:10px;right:10px;padding:9px 11px;min-width:110px}#bottom{bottom:10px;gap:5px}.pill{font-size:9px;padding:7px 8px}#actions{right:10px;bottom:52px}.shop-grid{grid-template-columns:1fr}#prompt{bottom:100px}}
+
+/* Responsive, readable feedback for timed interaction animations. */
+#action-status{position:absolute;left:50%;bottom:151px;transform:translateX(-50%);width:min(250px,78vw);padding:9px 12px;border:1px solid #d9b16a66;border-radius:8px;background:#17272df0;text-align:center;opacity:0;transition:opacity .15s;box-shadow:0 8px 24px #03090d55}
+#action-status.active{opacity:1}
+#action-label{font-size:10px;font-weight:900;letter-spacing:1.6px;color:#f0d18d;text-transform:uppercase}
+.action-track{height:5px;margin-top:7px;border-radius:8px;background:#ffffff20;overflow:hidden}
+.action-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#b5d7a8,#f0d18d);transition:width .04s linear}
+@media(max-width:620px){#action-status{bottom:145px}}
 </style>
 </head>
 <body>
@@ -160,6 +168,7 @@ button{background:linear-gradient(135deg,#f0d18d,#bd8b43);color:#2c2518;border-r
   <div id="area" class="panel"><small>EXPLORING</small><strong id="area-name">Sunny Shore</strong></div>
   <div id="crosshair"></div>
   <div id="prompt"></div>
+  <div id="action-status"><div id="action-label">Gathering</div><div class="action-track"><span id="action-progress"></span></div></div>
   <div id="toast"></div>
   <div id="bottom">
     <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>Mouse</kbd> Look</div><div class="pill"><kbd>E</kbd> Interact</div><div class="pill"><kbd>J</kbd> Journal</div>
@@ -463,6 +472,29 @@ player.add(avatar.model);
 const skin=avatar.skin,shirt=avatar.shirt,shorts=avatar.pants,hairMaterial=avatar.hairMaterial;
 const hairCap=avatar.hairCap,hairFringe=avatar.hairFringe,spikes=avatar.spikes;
 const leftArm=avatar.leftArm,rightArm=avatar.rightArm,leftLeg=avatar.leftLeg,rightLeg=avatar.rightLeg;
+const toolWood=mat(0x79502e),toolMetal=mat(0xb9c4c3,.42),toolDark=mat(0x39444a,.58);
+function makeHandTool(kind){
+  const tool=new THREE.Group();
+  const shaft=addMesh(tool,new THREE.CylinderGeometry(.035,.045,.72,8),toolWood,0,.31,0);
+  shaft.rotation.z=-.07;
+  if(kind==='axe'){
+    addMesh(tool,new THREE.BoxGeometry(.34,.25,.13),toolMetal,-.16,.59,0,1,1,1).rotation.z=-.12;
+    addMesh(tool,new THREE.BoxGeometry(.09,.2,.15),toolDark,-.025,.57,0);
+  }else{
+    addMesh(tool,new THREE.BoxGeometry(.57,.095,.13),toolMetal,0,.68,0);
+    addMesh(tool,new THREE.ConeGeometry(.095,.22,5),toolMetal,-.29,.68,0,1,1,1).rotation.z=Math.PI/2;
+    addMesh(tool,new THREE.ConeGeometry(.095,.22,5),toolMetal,.29,.68,0,1,1,1).rotation.z=-Math.PI/2;
+  }
+  tool.position.set(0,-1.01,.12);
+  tool.scale.setScalar(.92);
+  tool.visible=false;
+  rightArm.add(tool);
+  return tool;
+}
+const axeTool=makeHandTool('axe');
+const pickaxeTool=makeHandTool('pickaxe');
+let activeAction=null;
+const actionParticles=[];
 player.position.set(0,1.62,11);
 player.rotation.y=Math.PI;
 const startPosition=player.position.clone();
@@ -713,20 +745,45 @@ function getNearest(){
   if(dockD<3&&dockD<bestD){best={special:'dock',label:'Old wooden dock'};bestD=dockD;}
   return best;
 }
+function startPickupAction(p,now){
+  if(activeAction||!p.active)return;
+  p.active=false;
+  p.respawnAt=Infinity;
+  activeAction={
+    type:'pickup',target:p,elapsed:0,duration:.72,hit:false,
+    startPos:p.group.position.clone(),
+    endPos:player.position.clone().add(new THREE.Vector3(0,2.15,0))
+  };
+}
+function startGatherAction(target){
+  if(activeAction||!target?.active)return;
+  const strengthBonus=Math.floor(Math.max(0,state.attributes.strength-5)/4);
+  const amount=target.amount+state.axe+strengthBonus+state.skills.forager;
+  const type=target.resource==='wood'?'chop':target.resource==='stone'?'mine':'forage';
+  target.active=false;
+  target.working=true;
+  target.respawnAt=Infinity;
+  activeAction={
+    type,target,amount,elapsed:0,duration:type==='forage'?.82:1.02,
+    hit:false,baseScale:target.group.scale.clone(),
+    baseRotation:target.group.rotation.clone()
+  };
+}
 function interact(){
-  if(gatherLock>0)return;
+  if(activeAction||gatherLock>0)return;
   const target=getNearest();
   if(!target){toast('Nothing nearby to interact with.');return;}
   if(target.special==='shop'){renderShop();openOverlay('shop');return;}
-  if(target.special==='guide'){renderJournal();openOverlay('journal');toast('Mira: Start with the timber and stone jobs. The island rewards a curious traveller.');return;}
+  if(target.special==='guide'){
+    renderJournal();openOverlay('journal');
+    activeAction={type:'talk',elapsed:0,duration:1.05,target:guide};
+    toast('Mira: Start with the timber and stone jobs. The island rewards a curious traveller.');
+    return;
+  }
   if(target.special==='dock'){toast('A quiet spot to watch the waves.');return;}
-  const strengthBonus=Math.floor(Math.max(0,state.attributes.strength-5)/4);
-  const amount=target.amount+state.axe+strengthBonus+state.skills.forager;
-  addResource(target.resource,amount);
-  target.active=false;target.group.visible=false;target.respawnAt=performance.now()+26000;
-  gatherLock=.3;
+  startGatherAction(target);
 }
-const areas=[
+const areas=[const areas=[
   {name:'Sunny Shore',x:0,z:10,r:11,id:'shore'},
   {name:'Jungle Grove',x:-15,z:-14,r:8,id:'jungle'},
   {name:'Stone Ridge',x:15,z:-12,r:8,id:'ridge'},
@@ -741,12 +798,18 @@ function updateArea(){
   }
 }
 function updatePrompt(){
-  const t=getNearest();const p=$('prompt');
+  const p=$('prompt');
+  if(activeAction){p.style.opacity='0';return;}
+  const t=getNearest();
   if(!state.started||!t){p.style.opacity='0';return;}
   p.textContent=t.special==='shop'?'[E] Trade with the island merchant':t.special==='guide'?'[E] Speak with Mira':t.special==='dock'?'A peaceful place by the sea':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
   p.style.opacity='1';
 }
 function movePlayer(dt){
+  if(activeAction){
+    state.stamina=Math.min(maxStamina(),state.stamina+12*dt);
+    return;
+  }
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const direction=new THREE.Vector3();
@@ -771,15 +834,22 @@ function movePlayer(dt){
       if(dist<25.65&&!obstacles.some(o=>Math.hypot(player.position.x-o.x,nextZ-o.z)<o.r+playerRadius))player.position.z=nextZ;
     }
     player.rotation.y=yaw+Math.PI;
-    walkTime+=dt*(7+state.boots);
+    walkTime+=dt*(sprinting?11:7+state.boots);
     const swing=Math.sin(walkTime)*.48;
-    leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;leftArm.rotation.x=-swing*.68;rightArm.rotation.x=swing*.68;
+    leftLeg.rotation.x=swing;rightLeg.rotation.x=-swing;
+    leftArm.rotation.x=-swing*.68;rightArm.rotation.x=swing*.68;
+    avatar.model.position.y=Math.abs(Math.sin(walkTime*2))*(sprinting?.085:.045);
+    avatar.model.rotation.z=THREE.MathUtils.damp(avatar.model.rotation.z,-direction.x*.075,10,dt);
   }else{
-    leftLeg.rotation.x*=.82;rightLeg.rotation.x*=.82;leftArm.rotation.x*=.82;rightArm.rotation.x*=.82;
+    leftLeg.rotation.x=THREE.MathUtils.damp(leftLeg.rotation.x,0,12,dt);
+    rightLeg.rotation.x=THREE.MathUtils.damp(rightLeg.rotation.x,0,12,dt);
+    leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,0,12,dt);
+    rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,0,12,dt);
+    avatar.model.position.y=THREE.MathUtils.damp(avatar.model.position.y,Math.sin(performance.now()*.0022)*.012,8,dt);
+    avatar.model.rotation.z=THREE.MathUtils.damp(avatar.model.rotation.z,0,8,dt);
+    state.stamina=Math.min(maxStamina(),state.stamina+18*dt);
   }
-  if(!moving)state.stamina=Math.min(maxStamina(),state.stamina+18*dt);
-}
-const cameraTarget=new THREE.Vector3();
+}const cameraTarget=new THREE.Vector3();
 function updateCamera(){
   const c=Math.cos(pitch),s=Math.sin(pitch);
   const offset=new THREE.Vector3(Math.sin(yaw)*c*8.2,s*8.2,Math.cos(yaw)*c*8.2);
@@ -788,34 +858,48 @@ function updateCamera(){
   camera.lookAt(cameraTarget);
 }
 function updateObjects(now,dt){
-  nodes.forEach(n=>{if(!n.active&&now>n.respawnAt){n.active=true;n.group.visible=true;}});
-  guide.model.rotation.y += dt*.025;
-  pickups.forEach(p=>{
-    if(!p.active&&now>p.respawnAt){p.active=true;p.group.visible=true;}
-    if(p.active){p.group.rotation.y+=dt*.8;p.group.position.y=1.42+Math.sin(now*.002+p.position.x)*.14;
-      if(distance2D(player.position,p.position)<1.45){
-        state.coins+=12;addXP(9);state.totalGathered++;checkQuests();updateHUD();toast('Treasure shell found · +12 coins');saveGame();
-        p.active=false;p.group.visible=false;p.respawnAt=now+35000;
-      }
+  nodes.forEach(n=>{
+    if(!n.active&&now>n.respawnAt){
+      n.active=true;n.working=false;n.group.visible=true;
+      n.group.rotation.set(0,0,0);
+      n.group.scale.setScalar(n.group.scale.x||1);
+    }
+    if(n.active&&n.resource==='wood'&&!n.working&&n.group.children[1]){
+      n.group.children[1].rotation.z=Math.sin(now*.0009+n.position.x)*.018;
     }
   });
-}
-let lastAreaUpdate=0;
+  guide.model.rotation.y += dt*.025;
+  pickups.forEach(p=>{
+    if(!p.active&&now>p.respawnAt){
+      p.active=true;p.group.visible=true;
+      p.group.position.set(p.position.x,1.42,p.position.z);
+      p.group.scale.setScalar(1);
+    }
+    if(p.active){
+      p.group.rotation.y+=dt*.8;
+      p.group.position.y=1.42+Math.sin(now*.002+p.position.x)*.14;
+      if(!activeAction&&distance2D(player.position,p.position)<1.45)startPickupAction(p,now);
+    }
+  });
+}let lastAreaUpdate=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04),now=performance.now();
   if(state.started){
-    movePlayer(dt);if(gatherLock>0)gatherLock-=dt;
+    movePlayer(dt);
+    if(gatherLock>0)gatherLock-=dt;
     updateObjects(now,dt);
+    updateActionAnimation(dt,now);
     if(now-lastAreaUpdate>600){updateArea();lastAreaUpdate=now;}
     updatePrompt();updateCamera();
   }else{
     camera.position.set(0,9,31);camera.lookAt(0,1.5,0);
   }
+  updateActionParticles(dt);
   const t=now*.00025;ocean.material.color.setHSL(.52,.64,.43+Math.sin(t)*.018);
   renderer.render(scene,camera);
 }
-animate();
+animate();animate();
 window.addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
 });
