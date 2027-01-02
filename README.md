@@ -49,3 +49,7 @@ Open **Settings → Pages**, choose **Deploy from a branch**, select **main** an
 ## Testing status
 
 The JavaScript module has been syntax-checked after the RPG rebuild. A full interactive browser play-through has not yet been completed, so camera feel, character appearance, collisions, guide interaction, quest rewards, progression and save/load behavior still need hands-on browser verification.
+
+## System interface theme
+
+The complete game UI uses an original holographic RPG presentation: translucent deep-navy glass panels, cyan/ice-blue illuminated borders, restrained glow, subtle scanline texture, high-contrast system typography and short panel-entry animations. The theme is applied across the in-game HUD, status display, inventory, trade interface, character sheet, quest log, appearance settings, interaction prompts, notifications and title screen. The interface is responsive for smaller screens.
