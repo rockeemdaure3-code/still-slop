@@ -290,6 +290,19 @@ button:disabled{filter:grayscale(.65);opacity:.35}
 button{ -webkit-tap-highlight-color:transparent; }
 button:active,.action:active{transform:translateY(1px);filter:brightness(1.2)}
 
+
+/* Startup diagnostics and NPC conversation interface */
+.build-stamp{margin-top:14px;color:#6cabc7;font:10px ui-monospace,Consolas,monospace;letter-spacing:1.5px}
+.boot-error{margin-top:12px;padding:11px 13px;text-align:left;color:#ffd4dc;background:rgba(85,13,37,.62);border:1px solid rgba(255,110,145,.62);font:12px ui-monospace,Consolas,monospace;line-height:1.5;white-space:pre-wrap}
+.boot-error[hidden]{display:none}
+.dialogue-modal{width:min(620px,100%);max-height:84vh}
+.dialogue-role{margin-top:5px;color:var(--sys-cyan);font:10px ui-monospace,Consolas,monospace;letter-spacing:1.5px}
+.dialogue-text{min-height:76px;padding:14px;margin:14px 0;color:#d8effb;background:rgba(19,88,127,.16);border:1px solid rgba(84,205,255,.25);line-height:1.6;font-size:14px}
+.dialogue-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dialogue-options button{min-height:43px;text-align:left;line-height:1.35}
+.dialogue-options button:last-child{background:rgba(4,26,47,.88)}
+#dialogue.overlay{z-index:2147482500!important}
+@media(max-width:620px){.dialogue-options{grid-template-columns:1fr}.dialogue-modal{max-height:90vh}.dialogue-text{min-height:60px}}
 </style>
 </head>
 <body>
@@ -322,8 +335,10 @@ button:active,.action:active{transform:translateY(1px);filter:brightness(1.2)}
     <div class="brand">A LIVING ISLAND RPG</div>
     <h1>ISLE OF <span>FORTUNE</span></h1>
     <p>Build your legend from the shoreline up. Explore forgotten places, meet the islanders, complete quests, develop your skills and uncover the secrets of the old coast.</p>
-    <button id="play-btn" style="font-size:15px;padding:13px 25px">BEGIN ADVENTURE</button><br><button id="customize-btn" type="button">CUSTOMIZE CHARACTER</button>
+    <button id="play-btn" type="button" onclick="window.__isleStartRequested=true;if(window.__isleBootReady)document.getElementById('start').style.display='none'" style="font-size:15px;padding:13px 25px">BEGIN ADVENTURE</button><br><button id="customize-btn" type="button" onclick="document.getElementById('customizer').classList.add('open')">CUSTOMIZE CHARACTER</button>
     <div class="hint">WASD to move · Mouse to look · E to interact · C character · J journal · I inventory<br>Click the world to capture your mouse. Press ESC to release it.</div>
+    <div class="build-stamp">BUILD // MAIN · INTERACTION REWORK</div>
+    <div id="boot-error" class="boot-error" role="alert" hidden></div>
   </div>
 </div>
 <div id="inventory" class="overlay">
@@ -411,8 +426,31 @@ button:active,.action:active{transform:translateY(1px);filter:brightness(1.2)}
     <div class="creator-actions"><button class="secondary" id="randomize-avatar">Randomize</button><button id="save-avatar">Save appearance</button></div>
   </div>
 </div>
+<div id="dialogue" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dialogue-name">
+  <div class="modal panel dialogue-modal">
+    <div class="modal-head">
+      <div><div class="brand">SYSTEM // NPC COMMUNICATION</div><h2 id="dialogue-name">Island Resident</h2><div id="dialogue-role" class="dialogue-role">LOCAL RESIDENT</div></div>
+      <button class="close" data-close="dialogue" aria-label="Close dialogue">✕</button>
+    </div>
+    <p id="dialogue-text" class="dialogue-text"></p>
+    <div id="dialogue-options" class="dialogue-options"></div>
+  </div>
+</div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
+} catch (primaryLoadError) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.161.0/build/three.module.js');
+  } catch (fallbackLoadError) {
+    const detail = 'The 3D engine could not load from either CDN. Check your internet connection and reload.';
+    window.__isleBootError = detail;
+    const errorPanel = document.getElementById('boot-error');
+    if (errorPanel) { errorPanel.hidden = false; errorPanel.textContent = detail; }
+    throw new Error(detail, { cause: fallbackLoadError || primaryLoadError });
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
@@ -473,7 +511,7 @@ waterMat.onBeforeCompile=(shader)=>{
   );
   waterMat.userData.shader=shader;
 };
-const oceanGeometry=new THREE.PlaneGeometry(220,220,1,1);
+const oceanGeometry=new THREE.PlaneGeometry(220,220,128,128);
 const ocean = new THREE.Mesh(oceanGeometry,waterMat);
 ocean.rotation.x=-Math.PI/2; ocean.position.y=-1.7; ocean.receiveShadow=true; scene.add(ocean);
 const waterRing = new THREE.Mesh(new THREE.RingGeometry(29,38,96),new THREE.MeshBasicMaterial({color:0x6bd7df,transparent:true,opacity:.28,side:THREE.DoubleSide}));
@@ -710,6 +748,25 @@ const guideLabelCanvas=document.createElement('canvas');guideLabelCanvas.width=5
 const guideCtx=guideLabelCanvas.getContext('2d');guideCtx.fillStyle='#f5e6c6';guideCtx.font='bold 42px Georgia';guideCtx.textAlign='center';guideCtx.fillText('MIRA  ·  PATHFINDER',256,58);
 const guideLabel=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(guideLabelCanvas),transparent:true,depthWrite:false}));
 guideLabel.position.set(-7.2,4.8,18.1);scene.add(guideLabel);
+function createNpcNameplate(name,role,x,y,z){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,512,112);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#d8f8ff';ctx.font='bold 38px Arial';ctx.fillText(name,256,38);
+  ctx.fillStyle='#62dfff';ctx.font='bold 21px monospace';ctx.fillText(role.toUpperCase(),256,83);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.62),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false}));
+  label.position.set(x,y,z);scene.add(label);return label;
+}
+const calder=makeHumanRig({skin:0xc98c61,shirt:0x346f83,pants:0x263c50,hair:0x30231d,boots:0x49392e});
+calder.model.scale.setScalar(.96);calder.model.position.set(-1.8,1.62,18.5);calder.model.rotation.y=-.55;scene.add(calder.model);
+const tavi=makeHumanRig({skin:0x956044,shirt:0x477d67,pants:0x344b5b,hair:0x1d2024,boots:0x49392e});
+tavi.model.scale.setScalar(.95);tavi.model.position.set(10.2,1.62,18.6);tavi.model.rotation.y=2.55;scene.add(tavi.model);
+const npcActors=[
+  {id:'mira',name:'Mira',role:'Pathfinder',rig:guide,position:new THREE.Vector3(-7.2,0,18.1),label:guideLabel,baseYaw:2.35},
+  {id:'calder',name:'Calder',role:'Island Merchant',rig:calder,position:new THREE.Vector3(-1.8,0,18.5),label:createNpcNameplate('CALDER','Merchant',-1.8,4.8,18.5),baseYaw:-.55},
+  {id:'tavi',name:'Tavi',role:'Coast Fisher',rig:tavi,position:new THREE.Vector3(10.2,0,18.6),label:createNpcNameplate('TAVI','Fisher',10.2,4.75,18.6),baseYaw:2.55}
+];
 
 const state={
   coins:25,level:1,xp:0,wood:0,stone:0,berries:0,capacity:20,
@@ -717,7 +774,7 @@ const state={
   attributes:{strength:5,agility:5,vitality:5,focus:5},
   skills:{forager:0,trailblazer:0,merchant:0},className:'Wayfarer',
   appearance:{name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},
-  axe:0,boots:0,bag:0,totalGathered:0,discovered:{},quests:{wood:false,stone:false,shell:false},
+  axe:0,boots:0,bag:0,totalGathered:0,discovered:{},quests:{wood:false,stone:false,shell:false,fisherRepairAccepted:false,fisherRepair:false},
   inventoryOpen:false,shopOpen:false,started:!!window.__isleStartRequested,inBoat:false,boatYaw:0
 };
 const xpNeeded=()=>55+(state.level-1)*35;
@@ -730,6 +787,7 @@ function loadGame(){
 }
 function saveGame(){try{localStorage.setItem('isle-fortune-save',JSON.stringify(state));}catch(e){console.warn('Save data could not be saved',e);}}
 loadGame();
+state.quests=Object.assign({wood:false,stone:false,shell:false,fisherRepairAccepted:false,fisherRepair:false},state.quests||{});
 state.appearance=Object.assign({name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},state.appearance||{});
 state.attributes=Object.assign({strength:5,agility:5,vitality:5,focus:5},state.attributes||{});
 state.skills=Object.assign({forager:0,trailblazer:0,merchant:0},state.skills||{});
@@ -892,7 +950,8 @@ function renderJournal(){
   const entries=[
     {id:'wood',title:'Timber for the Trail',desc:'Gather 5 pieces of wood from the palms around Sunny Shore.',progress:Math.min(5,state.wood),goal:5,reward:'30 coins + 25 XP'},
     {id:'stone',title:'A Solid Foundation',desc:'Collect 5 stone from the rocky outcrops around the island.',progress:Math.min(5,state.stone),goal:5,reward:'35 coins + 25 XP'},
-    {id:'shell',title:'A Curious Collector',desc:'Gather 10 resources of any kind and prove you know the island.',progress:Math.min(10,state.totalGathered),goal:10,reward:'50 coins + 35 XP'}
+    {id:'shell',title:'A Curious Collector',desc:'Gather 10 resources of any kind and prove you know the island.',progress:Math.min(10,state.totalGathered),goal:10,reward:'50 coins + 35 XP'},
+    {id:'fisherRepair',title:"Tavi's Boat Repairs",desc:state.quests.fisherRepairAccepted?'Bring Tavi 3 pieces of wood to help repair the old rowboat.':'Speak to Tavi at the coast to hear about a repair job.',progress:state.quests.fisherRepair?3:(state.quests.fisherRepairAccepted?Math.min(3,state.wood):0),goal:3,reward:'45 coins + 35 XP'}
   ];
   const host=$('quest-list');host.innerHTML='';
   entries.forEach(q=>{
@@ -917,14 +976,18 @@ $('inventory-btn').addEventListener('click',()=>{renderInventory();openOverlay('
 $('shop-btn').addEventListener('click',()=>{renderShop();openOverlay('shop');});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeOverlay(b.dataset.close)));
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOverlay(o.id);}));
-$('play-btn').addEventListener('click',()=>{state.started=true;$('start').style.display='none';toast('Welcome! Click the world to capture the mouse; press ESC before using menus.');});
+$('play-btn').addEventListener('click',()=>{
+  if(!window.__isleBootReady){window.__isleStartRequested=true;return;}
+  state.started=true;$('start').style.display='none';
+  toast('Welcome! Click the world to capture the mouse; press ESC before using menus.');
+});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.overlay')&&document.pointerLockElement===renderer.domElement)document.exitPointerLock();},true);
 document.addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(e.code==='KeyI'&&!e.repeat){renderInventory();$('inventory').classList.toggle('open');}
   if(e.code==='KeyC'&&!e.repeat){renderCharacterSheet();$('character-sheet').classList.toggle('open');}
   if(e.code==='KeyJ'&&!e.repeat){renderJournal();$('journal').classList.toggle('open');}
-  if(e.code==='Escape'){['inventory','shop','character-sheet','journal','customizer'].forEach(closeOverlay);}
+  if(e.code==='Escape'){['inventory','shop','character-sheet','journal','customizer','dialogue'].forEach(closeOverlay);}
   if(e.code==='KeyE'&&!e.repeat&&state.started&&!$('inventory').classList.contains('open')&&!$('shop').classList.contains('open'))interact();
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -943,8 +1006,10 @@ function getNearest(){
   nodes.forEach(n=>{if(!n.active)return;const d=distance2D(player.position,n.position);if(d<bestD){best=n;bestD=d;}});
   const shopPos=new THREE.Vector3(-5,0,20),shopD=distance2D(player.position,shopPos);
   if(shopD<4.4&&shopD<bestD){best={special:'shop',label:'Trader stall'};bestD=shopD;}
-  const guideD=distance2D(player.position,new THREE.Vector3(-7.2,0,18.1));
-  if(guideD<3.4&&guideD<bestD){best={special:'guide',label:'Mira · Pathfinder'};bestD=guideD;}
+  npcActors.forEach(npc=>{
+    const d=distance2D(player.position,npc.position);
+    if(d<3.7&&d<bestD){best={special:'npc',npcId:npc.id,label:npc.name+' · '+npc.role};bestD=d;}
+  });
   const dockD=distance2D(player.position,new THREE.Vector3(4,0,24));
   if(dockD<3&&dockD<bestD){best={special:'dock',label:'Old wooden dock'};bestD=dockD;}
   const boatD=distance2D(player.position,new THREE.Vector3(8,0,27));
@@ -976,17 +1041,67 @@ function startGatherAction(target){
     baseRotation:target.group.rotation.clone()
   };
 }
+
+function openNpcDialogue(npcId){
+  const npc=npcActors.find(n=>n.id===npcId);if(!npc)return;
+  $('dialogue-name').textContent=npc.name;
+  $('dialogue-role').textContent=npc.role.toUpperCase()+' // ISLAND RESIDENT';
+  const text=$('dialogue-text'),host=$('dialogue-options');host.innerHTML='';
+  const say=message=>{text.textContent=message;};
+  const add=(label,action)=>{
+    const button=document.createElement('button');button.type='button';button.textContent=label;
+    button.addEventListener('click',action);host.appendChild(button);
+  };
+  const leave=()=>closeOverlay('dialogue');
+  if(npcId==='mira'){
+    say('Welcome, traveller. I help newcomers find their way around the island. What would you like to know?');
+    add('Tell me about the island',()=>say('Sunny Shore is a good place to begin. Palms provide wood, rocky paths provide stone, and the northern cove hides little treasures.'));
+    add('Show me the starter jobs',()=>{leave();renderJournal();openOverlay('journal');});
+    add('How do I gather materials?',()=>say('Walk close to a tree or rock and press E. Chopping and mining take a few moments. Keep an eye on your backpack capacity.'));
+    add('Advice for exploring',()=>say('Follow the wooden signs to Jungle Grove, Stone Ridge and North Cove. Discovering a region earns a small reward.'));
+  }else if(npcId==='calder'){
+    say('Calder, at your service. I trade in supplies and practical upgrades. What can I help with?');
+    add('Show me your upgrades',()=>{leave();renderShop();openOverlay('shop');});
+    add('What should I sell?',()=>say('Wood, stone and berries all have value. Stone sells for the most. Sell supplies when your backpack gets crowded.'));
+    add('How do I earn more coins?',()=>say('Explore every region, gather what you can carry and complete the islanders\' requests. Better tools make each trip more rewarding.'));
+  }else if(npcId==='tavi'){
+    say('The tide has been rough lately. My old rowboat needs a little repair before I can take it farther along the coast.');
+    add('Tell me about the coast',()=>say('The dock is south of here. The rowboat lets you travel beyond the island edge for a short coastal ride. Press E near the dock to leave it.'));
+    if(state.quests.fisherRepair){
+      add('Ask about the repair',()=>say('You did it! The boat is holding together again. Thanks for helping me out.'));
+    }else if(state.quests.fisherRepairAccepted&&state.wood>=3){
+      add('Deliver 3 wood',()=>{
+        state.wood-=3;state.quests.fisherRepair=true;state.coins+=45;addXP(35);
+        updateHUD();renderInventory();renderJournal();saveGame();
+        say('Perfect. These will do nicely. Here are 45 coins and some experience for your trouble.');
+      });
+    }else if(state.quests.fisherRepairAccepted){
+      add('Check repair progress',()=>say('I still need 3 pieces of wood. You have '+state.wood+' right now. Find a palm and press E to gather more.'));
+    }else{
+      add('I can help repair the boat',()=>{
+        state.quests.fisherRepairAccepted=true;saveGame();renderJournal();
+        say('Much appreciated! Bring me 3 pieces of wood. I will be right here by the shore.');
+        host.innerHTML='';
+        add('How do I get wood?',()=>say('Find a palm and press E when the gather prompt appears.'));
+        add('I will be back',leave);
+      });
+    }
+    add('Ask about fishing',()=>say('I fish around the shallows at sunrise. Some days the water is calm; some days it is full of surprises.'));
+  }
+  add('End conversation',leave);
+  openOverlay('dialogue');
+}
+
 function interact(){
   if(state.inBoat){if(Math.hypot(boat.position.x-4,boat.position.z-24)<9){state.inBoat=false;player.visible=true;player.position.set(4,1.43,23);toast('Back on the island.');}else toast('Row back toward the southern dock to leave the boat.');return;}
   if(activeAction||gatherLock>0)return;
   const target=getNearest();
   if(!target){toast('Nothing nearby to interact with.');return;}
   if(target.special==='shop'){renderShop();openOverlay('shop');return;}
-  if(target.special==='guide'){
-    renderJournal();openOverlay('journal');
-    activeAction={type:'talk',elapsed:0,duration:1.05,target:guide};
-    toast('Mira: Start with the timber and stone jobs. The island rewards a curious traveller.');
-    return;
+  if(target.special==='npc'){
+    const npc=npcActors.find(n=>n.id===target.npcId);if(!npc)return;
+    activeAction={type:'talk',elapsed:0,duration:1.05,target:npc.rig};
+    openNpcDialogue(npc.id);return;
   }
   if(target.special==='dock'){toast('A quiet spot to watch the waves.');return;}
   if(target.special==='boat'){state.inBoat=true;state.boatYaw=boat.rotation.y;player.visible=false;toast('Rowboat boarded! WASD to steer; E near the dock to get off.');return;}
@@ -1012,7 +1127,7 @@ function updatePrompt(){
   const t=getNearest();
   if(!state.started||!t){p.style.opacity='0';return;}
   if(state.inBoat){p.textContent='[E] Leave boat near dock · WASD to row';p.style.opacity='1';return;}
-  p.textContent=t.special==='shop'?'[E] Trade with the island merchant':t.special==='guide'?'[E] Speak with Mira':t.special==='dock'?'A peaceful place by the sea':t.special==='boat'?'[E] Board rowboat':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
+  p.textContent=t.special==='shop'?'[E] Open the trader stall':t.special==='npc'?'[E] Talk to '+t.label:t.special==='dock'?'A peaceful place by the sea':t.special==='boat'?'[E] Board rowboat':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
   p.style.opacity='1';
 }
 function movePlayer(dt){
@@ -1077,7 +1192,10 @@ function updateObjects(now,dt){
       n.group.children[1].rotation.z=Math.sin(now*.0009+n.position.x)*.018;
     }
   });
-  guide.model.rotation.y += dt*.025;
+  npcActors.forEach(npc=>{
+    npc.rig.model.rotation.y=npc.baseYaw+Math.sin(now*.0008+npc.position.x)*.035;
+    if(npc.id!=='mira'&&npc.label)npc.label.quaternion.copy(camera.quaternion);
+  });
   pickups.forEach(p=>{
     if(!p.active&&now>p.respawnAt){
       p.active=true;p.group.visible=true;
@@ -1293,28 +1411,29 @@ window.addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
 });
 updateHUD();renderInventory();renderShop();
+window.__isleBootReady=true;
+if(window.__isleStartRequested){state.started=true;$('start').style.display='none';}
+const startButton=$('play-btn');if(startButton){startButton.disabled=false;startButton.textContent='BEGIN ADVENTURE';}
 </script>
 <script>
-/* Title-screen controls are deliberately independent of the Three.js module.
-   This keeps the two entry buttons responsive even if module startup fails. */
+/* Parser-time controls work independently from the Three.js module. */
 (()=>{
-  const play=document.getElementById('play-btn');
-  const customize=document.getElementById('customize-btn');
-  const start=document.getElementById('start');
-  const creator=document.getElementById('customizer');
-  if(play){
-    play.addEventListener('click',()=>{
-      window.__isleStartRequested=true;
-      if(start)start.style.display='none';
-      document.dispatchEvent(new Event('isle-start-requested'));
-    },true);
-  }
-  if(customize){
-    customize.addEventListener('click',()=>{
-      if(creator)creator.classList.add('open');
-      document.dispatchEvent(new Event('isle-customizer-requested'));
-    },true);
-  }
+  const play=document.getElementById('play-btn'),customize=document.getElementById('customize-btn');
+  const start=document.getElementById('start'),creator=document.getElementById('customizer');
+  const errorPanel=document.getElementById('boot-error');
+  const showError=message=>{
+    if(errorPanel){errorPanel.hidden=false;errorPanel.textContent='SYSTEM STARTUP ERROR\n'+String(message||'Unknown startup error').slice(0,420);}
+    if(play){play.disabled=false;play.textContent='RELOAD GAME';}
+  };
+  window.__isleBootReady=false;window.__isleStartRequested=false;window.__isleShowBootError=showError;
+  window.addEventListener('error',event=>{if(!window.__isleBootReady)showError(event.message||'The game script could not start.');});
+  window.addEventListener('unhandledrejection',event=>{if(!window.__isleBootReady)showError(event.reason?.message||event.reason||'The 3D engine did not load.');});
+  if(play)play.addEventListener('click',()=>{
+    if(!window.__isleBootReady){window.__isleStartRequested=true;play.disabled=true;play.textContent='LOADING GAME…';return;}
+    window.__isleStartRequested=true;if(start)start.style.display='none';
+  },true);
+  if(play)play.addEventListener('click',()=>{if(play.textContent==='RELOAD GAME')window.location.reload();});
+  if(customize)customize.addEventListener('click',()=>{if(creator)creator.classList.add('open');},true);
 })();
 </script>
 </body>
