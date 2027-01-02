@@ -457,11 +457,12 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91d8df);
 scene.fog = new THREE.Fog(0x91d8df, 48, 105);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 180);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// Performance-first renderer settings for integrated graphics and lower-end laptops.
+const renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -470,13 +471,16 @@ $('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc9f5ff, 0x64834a, 2.05));
 const sun = new THREE.DirectionalLight(0xfff2cf, 2.25);
 sun.position.set(-22, 35, -18); sun.castShadow = true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-42; sun.shadow.camera.right=42; sun.shadow.camera.top=42; sun.shadow.camera.bottom=-42;
 scene.add(sun);
 const mat = (color, roughness=0.9) => new THREE.MeshStandardMaterial({color,roughness});
 const sandMat = mat(0xe9cc83), grassMat = mat(0x5eaa59), darkGrass = mat(0x397d49);
 const trunkMat = mat(0x93603b), leafMats = [mat(0x278f62),mat(0x38a96c),mat(0x65bf69)];
 const rockMat = mat(0x89969a), rockDark = mat(0x687c82), woodMat = mat(0x9c623b);
+// Shared tool materials were missing from the original character-rig setup.
+const toolWood=mat(0x93603b), toolDark=mat(0x44352d), toolMetal=mat(0xa9b9c2,.62);
+const bushBerryMat=mat(0xe75c66);
 const waterMat = new THREE.MeshStandardMaterial({
   color:0x167fbd,roughness:0.19,metalness:0.22,
   transparent:false
@@ -511,7 +515,8 @@ waterMat.onBeforeCompile=(shader)=>{
   );
   waterMat.userData.shader=shader;
 };
-const oceanGeometry=new THREE.PlaneGeometry(220,220,128,128);
+// Lower vertex count keeps shader-driven water inexpensive on integrated GPUs.
+const oceanGeometry=new THREE.PlaneGeometry(220,220,48,48);
 const ocean = new THREE.Mesh(oceanGeometry,waterMat);
 ocean.rotation.x=-Math.PI/2; ocean.position.y=-1.7; ocean.receiveShadow=true; scene.add(ocean);
 const waterRing = new THREE.Mesh(new THREE.RingGeometry(29,38,96),new THREE.MeshBasicMaterial({color:0x6bd7df,transparent:true,opacity:.28,side:THREE.DoubleSide}));
@@ -529,15 +534,17 @@ for (let i=0;i<16;i++) {
   const a=i*Math.PI*2/16, r=16+(i%3)*2;
   const mound=new THREE.Mesh(new THREE.SphereGeometry(4+(i%2),16,10),i%3===0?darkGrass:grassMat);
   mound.position.set(Math.cos(a)*r,0.75,Math.sin(a)*r);
-  mound.scale.set(1.3,.16,1.0); mound.receiveShadow=true; mound.castShadow=true; scene.add(mound);
+  mound.scale.set(1.3,.16,1.0); mound.receiveShadow=false; mound.castShadow=false; scene.add(mound);
 }
 function addMesh(parent, geometry, material, x,y,z, sx=1,sy=1,sz=1) {
   const mesh=new THREE.Mesh(geometry,material); mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz);
-  mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+  // Most small decorative meshes do not need their own shadow-map pass.
+  mesh.castShadow=false; mesh.receiveShadow=false; parent.add(mesh); return mesh;
 }
 function makePalm(x,z,scale=1,harvestable=false) {
   const g=new THREE.Group(); g.position.set(x,1.4,z); g.scale.setScalar(scale); scene.add(g);
   const trunk=addMesh(g,new THREE.CylinderGeometry(.18,.34,5.2,9),trunkMat,0,2.55,0,1,1,1);
+  trunk.castShadow=true;
   trunk.rotation.z=-.09;
   const crown=new THREE.Group(); crown.position.set(0,5.05,0); g.add(crown);
   for(let j=0;j<8;j++){
@@ -557,6 +564,7 @@ function makePalm(x,z,scale=1,harvestable=false) {
 function makeRock(x,z,scale=1,harvestable=true) {
   const g=new THREE.Group(); g.position.set(x,1.45,z); g.scale.setScalar(scale); scene.add(g);
   const stone=addMesh(g,new THREE.DodecahedronGeometry(1.25,1),rockMat,0,.65,0,1.3,.8,1.05);
+  stone.castShadow=true;
   stone.rotation.set(.15,.5,.2);
   addMesh(g,new THREE.DodecahedronGeometry(.58,0),rockDark,-.55,.62,.18,.9,.7,.85);
   if(harvestable){
@@ -565,20 +573,39 @@ function makeRock(x,z,scale=1,harvestable=true) {
   }
   return g;
 }
+const bushGeometry=new THREE.DodecahedronGeometry(.86,1);
+const bushBerryGeometry=new THREE.SphereGeometry(.16,8,6);
 function makeBush(x,z) {
   const g=new THREE.Group(); g.position.set(x,1.43,z); scene.add(g);
-  for(let i=0;i<5;i++){
-    const a=i*Math.PI*2/5;
-    addMesh(g,new THREE.SphereGeometry(.75,10,8),leafMats[i%3],Math.cos(a)*.45,.55+(i%2)*.15,Math.sin(a)*.45,1,.85,1);
-  }
-  for(let i=0;i<3;i++) addMesh(g,new THREE.SphereGeometry(.14,8,6),mat(0xe75c66),-.35+i*.34,1.05,.18,.9,1,.9);
+  const foliage=addMesh(g,bushGeometry,leafMats[1],0,.72,0,1.15,.82,1.05);
+  foliage.rotation.y=(x-z)*.08;
+  addMesh(g,bushBerryGeometry,bushBerryMat,0,1.2,.34,1.55,.9,.9);
   nodes.push({group:g,position:new THREE.Vector3(x,0,z),kind:'Berries',resource:'berries',amount:2,label:'Berry bush',active:true,respawnAt:0});
 }
-function makeFlower(x,z,color) {
-  const g=new THREE.Group(); g.position.set(x,1.4,z); scene.add(g);
-  addMesh(g,new THREE.CylinderGeometry(.035,.04,.55,5),mat(0x3f9957),0,.27,0);
-  for(let j=0;j<5;j++){const a=j*Math.PI*2/5;addMesh(g,new THREE.SphereGeometry(.14,7,6),mat(color),Math.cos(a)*.18,.58,Math.sin(a)*.18,.9,.8,.9);}
-  addMesh(g,new THREE.SphereGeometry(.1,7,6),mat(0xffdc73),0,.58,0);
+// Flowers are instanced: hundreds of petals/stems are drawn in a handful of GPU calls.
+const flowerData=[];
+function makeFlower(x,z,color){flowerData.push({x,z,color});}
+function buildFlowerInstances(){
+  if(!flowerData.length)return;
+  const colors=[0xf4a7ba,0xffdc75,0xb7a5f4];
+  const stemMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.035,.04,.55,5),mat(0x3f9957),flowerData.length);
+  const petalMeshes=colors.map(color=>new THREE.InstancedMesh(new THREE.SphereGeometry(.14,7,6),mat(color),flowerData.length*5));
+  const centerMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,7,6),mat(0xffdc73),flowerData.length);
+  const petalCounts=[0,0,0],dummy=new THREE.Object3D();
+  for(const f of flowerData){
+    dummy.position.set(f.x,1.67,f.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();stemMesh.setMatrixAt(stemMesh.count++,dummy.matrix);
+    const colorIndex=Math.max(0,colors.indexOf(f.color));
+    for(let j=0;j<5;j++){
+      const a=j*Math.PI*2/5;
+      dummy.position.set(f.x+Math.cos(a)*.18,1.98,f.z+Math.sin(a)*.18);
+      dummy.scale.set(.9,.8,.9);dummy.updateMatrix();
+      petalMeshes[colorIndex].setMatrixAt(petalCounts[colorIndex]++,dummy.matrix);
+    }
+    dummy.position.set(f.x,1.98,f.z);dummy.scale.set(1,1,1);dummy.updateMatrix();centerMesh.setMatrixAt(centerMesh.count++,dummy.matrix);
+  }
+  petalMeshes.forEach((mesh,i)=>{mesh.count=petalCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=true;scene.add(mesh);});
+  stemMesh.instanceMatrix.needsUpdate=true;centerMesh.instanceMatrix.needsUpdate=true;
+  stemMesh.frustumCulled=true;centerMesh.frustumCulled=true;scene.add(stemMesh,centerMesh);
 }
 const nodes=[], pickups=[], obstacles=[];
 const palmSpots=[[-18,-13],[-22,-5],[-15,5],[-18,14],[17,-14],[21,-4],[16,9],[20,16],[-8,-21],[7,-21]];
@@ -591,6 +618,7 @@ for(let i=0;i<75;i++){
   if(Math.hypot(x,z)<7) continue;
   makeFlower(x,z,[0xf4a7ba,0xffdc75,0xb7a5f4][i%3]);
 }
+buildFlowerInstances();
 for(let i=0;i<13;i++){
   const a=(i/13)*Math.PI*2,r=12+Math.random()*12;
   const x=Math.cos(a)*r,z=Math.sin(a)*r;
@@ -1211,6 +1239,8 @@ function updateObjects(now,dt){
 }
 
 function spawnActionBurst(position,color,count=8,power=2){
+  // Prevent repeated harvest effects from creating an unbounded pile of transient meshes.
+  count=Math.min(count,Math.max(0,36-actionParticles.length));
   for(let i=0;i<count;i++){
     const mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(.055+Math.random()*.055,0),new THREE.MeshStandardMaterial({color,roughness:.78,transparent:true}));
     mesh.position.copy(position);
