@@ -969,7 +969,7 @@ function readAppearance(){
   applyAppearance();saveGame();toast('Explorer appearance saved!');
 }
 function refreshPreview(){
-  $('preview-avatar').className='preview-avatar race-'+$('race-choice').value.toLowerCase().replace(/[^a-z]+/g,'-');
+  $('avatar-preview').className='preview-avatar race-'+$('race-choice').value.toLowerCase().replace(/[^a-z]+/g,'-');
   $('preview-head').style.setProperty('--skin',$('skin-choice').value);
   $('preview-hair').style.setProperty('--hair',$('hair-color').value);
   $('preview-hair').className='preview-hair '+$('hair-style').value;
