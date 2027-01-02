@@ -263,6 +263,14 @@ button:disabled{filter:grayscale(.65);opacity:.35}
  .start-card{padding:27px 20px}
 }
 
+
+/* Timed interaction feedback */
+#action-status{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);width:min(270px,78vw);padding:10px 13px;border:1px solid rgba(135,180,255,.52);border-radius:11px;background:rgba(10,20,38,.9);text-align:center;opacity:0;transition:opacity .16s;box-shadow:0 12px 34px #02071388;backdrop-filter:blur(14px)}
+#action-status.active{opacity:1}
+#action-label{font-size:10px;font-weight:900;letter-spacing:1.6px;color:#b9d4ff;text-transform:uppercase}
+.action-track{height:5px;margin-top:8px;border-radius:9px;background:#ffffff20;overflow:hidden}
+.action-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#72d8ee,#9a9bff,#f3d38c);transition:width .04s linear}
+@media(max-width:620px){#action-status{bottom:142px}}
 </style>
 </head>
 <body>
@@ -283,6 +291,7 @@ button:disabled{filter:grayscale(.65);opacity:.35}
   <div id="area" class="panel"><small>EXPLORING</small><strong id="area-name">Sunny Shore</strong></div>
   <div id="crosshair"></div>
   <div id="prompt"></div>
+  <div id="action-status"><div id="action-label">Gathering</div><div class="action-track"><span id="action-progress"></span></div></div>
   <div id="toast"></div>
   <div id="bottom">
     <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>Mouse</kbd> Look</div><div class="pill"><kbd>E</kbd> Interact</div><div class="pill"><kbd>J</kbd> Journal</div>
@@ -586,6 +595,46 @@ player.add(avatar.model);
 const skin=avatar.skin,shirt=avatar.shirt,shorts=avatar.pants,hairMaterial=avatar.hairMaterial;
 const hairCap=avatar.hairCap,hairFringe=avatar.hairFringe,spikes=avatar.spikes;
 const leftArm=avatar.leftArm,rightArm=avatar.rightArm,leftLeg=avatar.leftLeg,rightLeg=avatar.rightLeg;
+function makeHandTool(kind){
+  const tool=new THREE.Group();
+  if(kind==='axe'){
+    const handle=addMesh(tool,new THREE.CylinderGeometry(.035,.047,.88,10),toolWood,0,.39,0);
+    handle.rotation.z=-.025;
+    addMesh(tool,new THREE.TorusGeometry(.045,.018,7,14),toolDark,0,.13,0).rotation.x=Math.PI/2;
+    const bladeShape=new THREE.Shape();
+    bladeShape.moveTo(.025,-.17);
+    bladeShape.quadraticCurveTo(-.31,-.21,-.45,.015);
+    bladeShape.quadraticCurveTo(-.49,.20,-.32,.34);
+    bladeShape.quadraticCurveTo(-.14,.34,-.015,.16);
+    bladeShape.closePath();
+    const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape,{depth:.075,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.018,bevelThickness:.018}),toolMetal);
+    blade.position.set(-.015,.69,-.037);
+    blade.castShadow=true;
+    tool.add(blade);
+    addMesh(tool,new THREE.BoxGeometry(.12,.22,.15),toolDark,-.02,.68,0);
+    tool.position.set(0,-1.02,.12);
+    tool.scale.setScalar(.82);
+    rightArm.add(tool);
+  }else{
+    const handle=addMesh(tool,new THREE.CylinderGeometry(.045,.055,1.48,10),toolWood,0,0,0);
+    handle.rotation.z=-.018;
+    addMesh(tool,new THREE.TorusGeometry(.057,.018,7,14),toolDark,0,-.20,0).rotation.x=Math.PI/2;
+    addMesh(tool,new THREE.TorusGeometry(.057,.018,7,14),toolDark,0,.07,0).rotation.x=Math.PI/2;
+    addMesh(tool,new THREE.BoxGeometry(.86,.12,.15),toolMetal,0,.68,0);
+    addMesh(tool,new THREE.ConeGeometry(.09,.27,6),toolMetal,-.48,.68,0,1,1,1).rotation.z=Math.PI/2;
+    addMesh(tool,new THREE.ConeGeometry(.09,.27,6),toolMetal,.48,.68,0,1,1,1).rotation.z=-Math.PI/2;
+    addMesh(tool,new THREE.CylinderGeometry(.11,.09,.18,8),toolDark,0,.68,0);
+    tool.position.set(0,1.08,.68);
+    tool.scale.setScalar(.82);
+    avatar.model.add(tool);
+  }
+  tool.visible=false;
+  return tool;
+}
+const axeTool=makeHandTool('axe');
+const pickaxeTool=makeHandTool('pickaxe');
+let activeAction=null;
+const actionParticles=[];
 player.position.set(0,1.62,11);
 player.rotation.y=Math.PI;
 const startPosition=player.position.clone();
@@ -836,18 +885,44 @@ function getNearest(){
   if(dockD<3&&dockD<bestD){best={special:'dock',label:'Old wooden dock'};bestD=dockD;}
   return best;
 }
+function startPickupAction(p,now){
+  if(activeAction||!p.active)return;
+  p.active=false;
+  p.respawnAt=Infinity;
+  activeAction={
+    type:'pickup',target:p,elapsed:0,duration:.72,hit:false,
+    startPos:p.group.position.clone(),
+    endPos:player.position.clone().add(new THREE.Vector3(0,2.15,0))
+  };
+}
+function startGatherAction(target){
+  if(activeAction||!target?.active)return;
+  const strengthBonus=Math.floor(Math.max(0,state.attributes.strength-5)/4);
+  const amount=target.amount+state.axe+strengthBonus+state.skills.forager;
+  const type=target.resource==='wood'?'chop':target.resource==='stone'?'mine':'forage';
+  target.active=false;
+  target.working=true;
+  target.respawnAt=Infinity;
+  activeAction={
+    type,target,amount,elapsed:0,duration:type==='forage' ? 0.82 : 2.28,
+    hit:false,hitCount:0,impactTimes:type==='chop'?[.45,1.21,1.97]:type==='mine'?[.43,1.19,1.95]:[.36],
+    baseScale:target.group.scale.clone(),
+    baseRotation:target.group.rotation.clone()
+  };
+}
 function interact(){
-  if(gatherLock>0)return;
+  if(activeAction||gatherLock>0)return;
   const target=getNearest();
   if(!target){toast('Nothing nearby to interact with.');return;}
   if(target.special==='shop'){renderShop();openOverlay('shop');return;}
-  if(target.special==='guide'){renderJournal();openOverlay('journal');toast('Mira: Start with the timber and stone jobs. The island rewards a curious traveller.');return;}
+  if(target.special==='guide'){
+    renderJournal();openOverlay('journal');
+    activeAction={type:'talk',elapsed:0,duration:1.05,target:guide};
+    toast('Mira: Start with the timber and stone jobs. The island rewards a curious traveller.');
+    return;
+  }
   if(target.special==='dock'){toast('A quiet spot to watch the waves.');return;}
-  const strengthBonus=Math.floor(Math.max(0,state.attributes.strength-5)/4);
-  const amount=target.amount+state.axe+strengthBonus+state.skills.forager;
-  addResource(target.resource,amount);
-  target.active=false;target.group.visible=false;target.respawnAt=performance.now()+26000;
-  gatherLock=.3;
+  startGatherAction(target);
 }
 const areas=[
   {name:'Sunny Shore',x:0,z:10,r:11,id:'shore'},
@@ -864,12 +939,18 @@ function updateArea(){
   }
 }
 function updatePrompt(){
-  const t=getNearest();const p=$('prompt');
+  const p=$('prompt');
+  if(activeAction){p.style.opacity='0';return;}
+  const t=getNearest();
   if(!state.started||!t){p.style.opacity='0';return;}
   p.textContent=t.special==='shop'?'[E] Trade with the island merchant':t.special==='guide'?'[E] Speak with Mira':t.special==='dock'?'A peaceful place by the sea':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
   p.style.opacity='1';
 }
 function movePlayer(dt){
+  if(activeAction){
+    state.stamina=Math.min(maxStamina(),state.stamina+12*dt);
+    return;
+  }
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const direction=new THREE.Vector3();
@@ -911,30 +992,218 @@ function updateCamera(){
   camera.lookAt(cameraTarget);
 }
 function updateObjects(now,dt){
-  nodes.forEach(n=>{if(!n.active&&now>n.respawnAt){n.active=true;n.group.visible=true;}});
+  nodes.forEach(n=>{
+    if(!n.active&&now>n.respawnAt){
+      n.active=true;n.working=false;n.group.visible=true;
+      n.group.rotation.set(0,0,0);
+      n.group.scale.setScalar(n.group.scale.x||1);
+    }
+    if(n.active&&n.resource==='wood'&&!n.working&&n.group.children[1]){
+      n.group.children[1].rotation.z=Math.sin(now*.0009+n.position.x)*.018;
+    }
+  });
   guide.model.rotation.y += dt*.025;
   pickups.forEach(p=>{
-    if(!p.active&&now>p.respawnAt){p.active=true;p.group.visible=true;}
-    if(p.active){p.group.rotation.y+=dt*.8;p.group.position.y=1.42+Math.sin(now*.002+p.position.x)*.14;
-      if(distance2D(player.position,p.position)<1.45){
-        state.coins+=12;addXP(9);state.totalGathered++;checkQuests();updateHUD();toast('Treasure shell found · +12 coins');saveGame();
-        p.active=false;p.group.visible=false;p.respawnAt=now+35000;
-      }
+    if(!p.active&&now>p.respawnAt){
+      p.active=true;p.group.visible=true;
+      p.group.position.set(p.position.x,1.42,p.position.z);
+      p.group.scale.setScalar(1);
+    }
+    if(p.active){
+      p.group.rotation.y+=dt*.8;
+      p.group.position.y=1.42+Math.sin(now*.002+p.position.x)*.14;
+      if(!activeAction&&distance2D(player.position,p.position)<1.45)startPickupAction(p,now);
     }
   });
 }
+
+function spawnActionBurst(position,color,count=8,power=2){
+  for(let i=0;i<count;i++){
+    const mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(.055+Math.random()*.055,0),new THREE.MeshStandardMaterial({color,roughness:.78,transparent:true}));
+    mesh.position.copy(position);
+    scene.add(mesh);
+    const velocity=new THREE.Vector3((Math.random()-.5)*power,(.35+Math.random()*power)*.75,(Math.random()-.5)*power);
+    actionParticles.push({mesh,velocity,life:.45+Math.random()*.38,maxLife:.83});
+  }
+}
+function updateActionParticles(dt){
+  for(let i=actionParticles.length-1;i>=0;i--){
+    const p=actionParticles[i];
+    p.life-=dt;
+    p.velocity.y-=5.5*dt;
+    p.mesh.position.addScaledVector(p.velocity,dt);
+    p.mesh.rotation.x+=dt*5;p.mesh.rotation.y+=dt*7;
+    const fade=Math.max(0,p.life/p.maxLife);
+    p.mesh.scale.setScalar(fade);
+    p.mesh.material.opacity=fade;
+    if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();actionParticles.splice(i,1);}
+  }
+}
+const smoothStep=t=>t*t*(3-2*t);
+const mix=(a,b,t)=>a+(b-a)*t;
+function showActionStatus(label,progress){
+  $('action-label').textContent=label;
+  $('action-progress').style.width=(Math.max(0,Math.min(1,progress))*100)+'%';
+  $('action-status').classList.add('active');
+}
+function hideActionStatus(){$('action-status').classList.remove('active');}
+function landGatheringHit(action){
+  const t=action.target;
+  const hitIndex=action.hitCount||0;
+  action.hitCount=hitIndex+1;
+  action.hit=true;
+  const burstPos=new THREE.Vector3(t.position.x,action.type==='chop'?3.7:2.2,t.position.z);
+  if(action.type==='chop'){
+    spawnActionBurst(burstPos,0xc18a55,7,2.1);
+    spawnActionBurst(burstPos,0x55a96c,3,1.45);
+    toast('Chop! '+(hitIndex+1)+'/3');
+  }else if(action.type==='mine'){
+    burstPos.y=2.05;
+    spawnActionBurst(burstPos,0xaeb9bb,8,2.0);
+    spawnActionBurst(burstPos,0x7c898e,4,1.25);
+    toast('CRACK! '+(hitIndex+1)+'/3');
+  }else{
+    burstPos.y=2.0;
+    spawnActionBurst(burstPos,0x59a969,7,1.35);
+    spawnActionBurst(burstPos,0xd95f68,4,1.1);
+    toast('Berries gathered.');
+  }
+}function finishPlayerAction(action,now){
+  if(action.type==='chop'||action.type==='mine'||action.type==='forage'){
+    const t=action.target;
+    if(!action.hit)landGatheringHit(action);
+    addResource(t.resource,action.amount);
+    t.group.scale.copy(action.baseScale);
+    t.group.rotation.copy(action.baseRotation);
+    t.group.visible=false;
+    t.working=false;
+    t.respawnAt=now+26000;
+  }else if(action.type==='pickup'){
+    const p=action.target;
+    if(!action.hit){
+      action.hit=true;
+      state.coins+=12;addXP(9);state.totalGathered++;checkQuests();
+      spawnActionBurst(new THREE.Vector3(p.position.x,2.0,p.position.z),0xf2c56e,9,1.5);
+      toast('Treasure shell collected · +12 coins');
+      updateHUD();saveGame();
+    }
+    p.group.visible=false;
+    p.group.scale.setScalar(1);
+    p.group.position.set(p.position.x,1.42,p.position.z);
+    p.respawnAt=now+35000;
+  }else if(action.type==='talk'&&action.target?.rightArm){
+    action.target.rightArm.rotation.x=0;
+  }
+  axeTool.visible=false;pickaxeTool.visible=false;
+  pickaxeTool.rotation.set(0,0,0);
+  avatar.model.position.y=0;avatar.model.rotation.set(0,0,0);
+  leftArm.rotation.set(0,0,0);rightArm.rotation.set(0,0,0);
+  leftLeg.rotation.set(0,0,0);rightLeg.rotation.set(0,0,0);
+  activeAction=null;gatherLock=.18;
+  hideActionStatus();
+}
+function updateActionAnimation(dt,now){
+  if(!activeAction)return;
+  const a=activeAction;
+  a.elapsed+=dt;
+  const p=Math.min(1,a.elapsed/a.duration);
+  const e=smoothStep(p);
+  avatar.model.position.y=0;
+  avatar.model.rotation.x=0;
+  avatar.model.rotation.z=0;
+  axeTool.visible=a.type==='chop';
+  pickaxeTool.visible=a.type==='mine';
+  if(a.type==='chop'){
+    const cycle=.76,phase=(a.elapsed%cycle)/cycle;
+    let swing;
+    if(phase<.38)swing=mix(-.55,-2.22,smoothStep(phase/.38));
+    else if(phase<.62)swing=mix(-2.22,-.32,smoothStep((phase-.38)/.24));
+    else swing=mix(-.32,-.55,smoothStep((phase-.62)/.38));
+    rightArm.rotation.x=swing;
+    rightArm.rotation.z=mix(-.03,-.55,smoothStep(phase));
+    leftArm.rotation.x=mix(-.08,-.42,smoothStep(phase));
+    leftArm.rotation.z=.16;
+    avatar.model.rotation.y=Math.sin(phase*Math.PI)*.12;
+    avatar.model.rotation.x=phase>.38&&phase<.62?.12:0;
+    showActionStatus('Chopping tree · '+Math.min(3,a.hitCount||0)+'/3',p);
+    if((a.hitCount||0)<3&&a.elapsed>=a.impactTimes[a.hitCount||0])landGatheringHit(a);
+    if(a.hitCount){
+      const wobble=Math.sin(a.elapsed*36)*.10*(1-p);
+      a.target.group.rotation.z=a.baseRotation.z+wobble;
+      a.target.group.rotation.x=a.baseRotation.x+Math.sin(a.elapsed*29)*.055*(1-p);
+      const shrink=1-smoothStep(Math.max(0,(p-.91)/.09))*.96;
+      a.target.group.scale.copy(a.baseScale).multiplyScalar(shrink);
+    }
+  }else if(a.type==='mine'){
+    const cycle=.76,phase=(a.elapsed%cycle)/cycle;
+    let pickSwing;
+    if(phase<.44)pickSwing=mix(.12,-1.02,smoothStep(phase/.44));
+    else if(phase<.64)pickSwing=mix(-1.02,1.12,smoothStep((phase-.44)/.20));
+    else pickSwing=mix(1.12,.12,smoothStep((phase-.64)/.36));
+    pickaxeTool.rotation.x=pickSwing;
+    pickaxeTool.rotation.z=Math.sin(phase*Math.PI)*.035;
+    rightArm.rotation.x=-.74+Math.sin(phase*Math.PI)*.08;
+    rightArm.rotation.z=-.40;
+    leftArm.rotation.x=-.96+Math.sin(phase*Math.PI)*.08;
+    leftArm.rotation.z=.40;
+    avatar.model.rotation.x=phase>.44&&phase<.64?.18:phase<.44?-.055:0;
+    avatar.model.position.y=phase>.44&&phase<.64?-.10:0;
+    showActionStatus('Mining stone · '+Math.min(3,a.hitCount||0)+'/3',p);
+    if((a.hitCount||0)<3&&a.elapsed>=a.impactTimes[a.hitCount||0])landGatheringHit(a);
+    if(a.hitCount){
+      a.target.group.rotation.y=a.baseRotation.y+Math.sin(a.elapsed*44)*.095*(1-p);
+      a.target.group.rotation.z=Math.sin(a.elapsed*39)*.055*(1-p);
+      const chipShake=1+Math.sin(a.elapsed*41)*.018*(1-p);
+      a.target.group.scale.copy(a.baseScale).multiplyScalar(chipShake*(1-smoothStep(Math.max(0,(p-.92)/.08))*.94));
+    }  }else if(a.type==='forage'){
+    avatar.model.position.y=-.14*smoothStep(Math.min(1,p/.22));
+    avatar.model.rotation.x=.2;
+    rightArm.rotation.x=mix(-.1,-1.08,smoothStep(Math.min(1,p/.5)));
+    leftArm.rotation.x=mix(-.05,-.88,smoothStep(Math.min(1,p/.48)));
+    leftLeg.rotation.x=.18;rightLeg.rotation.x=.18;
+    showActionStatus('Gathering berries',p);
+    if(p>=.43&&!a.hit)landGatheringHit(a);
+    if(a.target&&a.hit){
+      const bounce=1+Math.sin(a.elapsed*28)*.08*(1-p);
+      a.target.group.scale.copy(a.baseScale).multiplyScalar(bounce*(1-smoothStep(Math.max(0,(p-.78)/.22))*.92));
+    }
+  }else if(a.type==='pickup'){
+    avatar.model.position.y=-.1*smoothStep(Math.min(1,p/.3));
+    avatar.model.rotation.x=.16;
+    leftArm.rotation.x=mix(-.1,-1.05,smoothStep(Math.min(1,p/.55)));
+    rightArm.rotation.x=-.25;
+    const item=a.target.group;
+    const end=player.position.clone().add(new THREE.Vector3(0,2.2,0));
+    item.position.lerpVectors(a.startPos,end,e);
+    item.position.y+=Math.sin(p*Math.PI)*.42;
+    item.rotation.y+=dt*7;
+    item.scale.setScalar(1-e*.94);
+    showActionStatus('Picking up treasure',p);
+  }else if(a.type==='talk'){
+    rightArm.rotation.x=-.55-Math.sin(a.elapsed*11)*.35;
+    rightArm.rotation.z=-.12;
+    leftArm.rotation.x=-.12;
+    if(a.target?.rightArm)a.target.rightArm.rotation.x=-.55-Math.sin(a.elapsed*8)*.28;
+    showActionStatus('Talking with Mira',p);
+  }
+  if(p>=1)finishPlayerAction(a,now);
+}
+
 let lastAreaUpdate=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04),now=performance.now();
   if(state.started){
-    movePlayer(dt);if(gatherLock>0)gatherLock-=dt;
+    movePlayer(dt);
+    if(gatherLock>0)gatherLock-=dt;
     updateObjects(now,dt);
+    updateActionAnimation(dt,now);
     if(now-lastAreaUpdate>600){updateArea();lastAreaUpdate=now;}
     updatePrompt();updateCamera();
   }else{
     camera.position.set(0,9,31);camera.lookAt(0,1.5,0);
   }
+  updateActionParticles(dt);
   const t=now*.00025;ocean.material.color.setHSL(.52,.64,.43+Math.sin(t)*.018);
   renderer.render(scene,camera);
 }
