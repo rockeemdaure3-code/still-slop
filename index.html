@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Isle of Fortune — Island Explorer</title>
+<title>Isle of Fortune: Rebirth — Fantasy Island RPG</title>
 <style>
 :root{--ink:#17313a;--panel:rgba(8,35,43,.84);--line:rgba(255,255,255,.2);--mint:#9df2c5;--gold:#ffd66b}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:#76c9d7;color:#fff}
@@ -304,6 +304,33 @@ button:active,.action:active{transform:translateY(1px);filter:brightness(1.2)}
 #dialogue.overlay{z-index:2147482500!important}
 @media(max-width:620px){.dialogue-options{grid-template-columns:1fr}.dialogue-modal{max-height:90vh}.dialogue-text{min-height:60px}}
 </style>
+<style>
+/* Rebirth art direction: bright tropical fantasy instead of the legacy dark overlay. */
+body{background:#75d4fa}
+#game:after{background:radial-gradient(ellipse at center,transparent 58%,rgba(8,54,78,.12) 100%);mix-blend-mode:normal}
+#start{background:linear-gradient(180deg,rgba(69,174,219,.16),rgba(12,50,63,.3)),radial-gradient(ellipse at center,rgba(255,225,151,.2),rgba(11,52,69,.64) 85%)}
+.start-card{background:linear-gradient(150deg,rgba(15,65,79,.9),rgba(12,42,59,.92));border:1px solid rgba(255,220,143,.72);box-shadow:0 18px 70px rgba(8,48,62,.34)}
+.start-card h1 span{color:#ffe18b;text-shadow:0 0 18px rgba(255,216,113,.48)}
+.start-card .brand{color:#ffdd86!important}
+.start-card p{color:#effaff}
+.start-card .hint{color:#c1e6ec}
+.creator-preview{background:radial-gradient(ellipse at 50% 65%,#8fcf85,#2a7184 72%)}
+#area{background:rgba(5,55,72,.74);border-color:rgba(255,226,148,.65)}
+.panel{backdrop-filter:blur(8px)}
+.preview-avatar.race-high-elf .preview-head:before,.preview-avatar.race-forest-elf .preview-head:before,
+.preview-avatar.race-orc .preview-head:before,.preview-avatar.race-beastkin .preview-head:before,
+.preview-avatar.race-dragonkin .preview-head:before,.preview-avatar.race-merfolk .preview-head:before{
+ content:"";position:absolute;top:18px;left:-10px;width:15px;height:27px;background:var(--skin,#d99b72);clip-path:polygon(100% 0,100% 100%,0 70%);
+}
+.preview-avatar.race-high-elf .preview-head:after,.preview-avatar.race-forest-elf .preview-head:after,
+.preview-avatar.race-orc .preview-head:after,.preview-avatar.race-beastkin .preview-head:after,
+.preview-avatar.race-dragonkin .preview-head:after,.preview-avatar.race-merfolk .preview-head:after{
+ content:"";position:absolute;top:18px;right:-10px;width:15px;height:27px;background:var(--skin,#d99b72);clip-path:polygon(0 0,100% 70%,0 100%);
+}
+#bottom .pill{background:rgba(6,62,80,.72);border-color:#ffffff42}
+#actions{max-width:72vw;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){#actions{max-width:96vw;right:7px;bottom:46px}.action{font-size:9px;padding:7px 8px}#bottom .pill:nth-child(2){display:none}}
+</style>
 </head>
 <body>
 <div id="game"></div>
@@ -326,15 +353,15 @@ button:active,.action:active{transform:translateY(1px);filter:brightness(1.2)}
   <div id="action-status"><div id="action-label">Gathering</div><div class="action-track"><span id="action-progress"></span></div></div>
   <div id="toast"></div>
   <div id="bottom">
-    <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>Mouse</kbd> Look</div><div class="pill"><kbd>E</kbd> Interact</div><div class="pill"><kbd>J</kbd> Journal</div>
+    <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>Mouse</kbd> Look</div><div class="pill"><kbd>F / LMB</kbd> Attack</div><div class="pill"><kbd>Q</kbd> Race Skill</div><div class="pill"><kbd>E</kbd> Interact</div>
   </div>
-  <div id="actions"><button class="action" id="character-btn">Character <kbd>C</kbd></button><button class="action" id="journal-btn">Journal <kbd>J</kbd></button><button class="action" id="inventory-btn">Pack <kbd>I</kbd></button><button class="action" id="shop-btn">Trader</button></div>
+  <div id="actions"><button class="action" id="ability-btn">Race Skill <kbd>Q</kbd></button><button class="action" id="character-btn">Character <kbd>C</kbd></button><button class="action" id="journal-btn">Journal <kbd>J</kbd></button><button class="action" id="inventory-btn">Pack <kbd>I</kbd></button><button class="action" id="shop-btn">Trader</button></div>
 </div>
 <div id="start">
   <div class="start-card">
-    <div class="brand">A LIVING ISLAND RPG</div>
+    <div class="brand">PROJECT REBIRTH // FANTASY ADVENTURE</div>
     <h1>ISLE OF <span>FORTUNE</span></h1>
-    <p>Build your legend from the shoreline up. Explore forgotten places, meet the islanders, complete quests, develop your skills and uncover the secrets of the old coast.</p>
+    <p>Choose your race, become an adventurer, defend Sunhaven and uncover the magic hidden beyond its golden shores.</p>
     <button id="play-btn" type="button" onclick="window.__isleStartRequested=true;if(window.__isleBootReady)document.getElementById('start').style.display='none'" style="font-size:15px;padding:13px 25px">BEGIN ADVENTURE</button><br><button id="customize-btn" type="button" onclick="document.getElementById('customizer').classList.add('open')">CUSTOMIZE CHARACTER</button>
     <div class="hint">WASD to move · Mouse to look · E to interact · C character · J journal · I inventory<br>Click the world to capture your mouse. Press ESC to release it.</div>
     <div class="build-stamp">BUILD // MAIN · INTERACTION REWORK</div>
@@ -423,7 +450,10 @@ button:active,.action:active{transform:translateY(1px);filter:brightness(1.2)}
         <label>Shorts colour<input id="pants-color" type="color" value="#264d63"></label>
       </div>
     </div>
-    <div class="creator-actions"><button class="secondary" id="randomize-avatar">Randomize</button><button id="save-avatar">Save appearance</button></div>
+    <label>Playable race<select id="race-choice"><option value="Human">Human — adaptable adventurer</option><option value="High Elf">High Elf — arcane specialist</option><option value="Forest Elf">Forest Elf — nature guardian</option><option value="Orc">Orc — powerful warrior</option><option value="Beastkin">Beastkin — sharp senses and agility</option><option value="Fairy">Fairy — tiny winged adept</option><option value="Dragonkin">Dragonkin — scaled spellblade</option><option value="Merfolk">Merfolk — ocean wanderer</option><option value="Dwarf">Dwarf — steadfast defender</option><option value="Celestial">Celestial — radiant protector</option></select></label>
+<label id="beast-kind-wrap" hidden>Beastkin lineage<select id="beast-kind-choice"><option>Wolf</option><option>Fox</option><option>Cat</option><option>Rabbit</option><option>Bear</option></select></label>
+<p class="muted" id="race-description" style="margin:0">Human — adaptable adventurer.</p>
+<div class="creator-actions"><button class="secondary" id="randomize-avatar">Randomize</button><button id="save-avatar">Save character</button></div>
   </div>
 </div>
 <div id="dialogue" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dialogue-name">
@@ -454,8 +484,8 @@ try {
 
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x91d8df);
-scene.fog = new THREE.Fog(0x91d8df, 48, 105);
+scene.background = new THREE.Color(0x75d4fa);
+scene.fog = new THREE.Fog(0x75d4fa, 62, 132);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 180);
 // Detect entry-level CPUs / memory and automatically use the lightweight render path.
 const lowPowerDevice=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
@@ -469,21 +499,21 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 $('game').appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xc9f5ff, 0x64834a, 2.05));
-const sun = new THREE.DirectionalLight(0xfff2cf, 2.25);
+scene.add(new THREE.HemisphereLight(0xdaf7ff, 0x7e9b54, 2.35));
+const sun = new THREE.DirectionalLight(0xfff4d5, 2.55);
 sun.position.set(-22, 35, -18); sun.castShadow = !lowPowerDevice;
 sun.shadow.mapSize.set(lowPowerDevice?512:1024,lowPowerDevice?512:1024);
 sun.shadow.camera.left=-42; sun.shadow.camera.right=42; sun.shadow.camera.top=42; sun.shadow.camera.bottom=-42;
 scene.add(sun);
 const mat = (color, roughness=0.9) => new THREE.MeshStandardMaterial({color,roughness});
-const sandMat = mat(0xe9cc83), grassMat = mat(0x5eaa59), darkGrass = mat(0x397d49);
+const sandMat = mat(0xf2d99a), grassMat = mat(0x73c94f), darkGrass = mat(0x449b50);
 const trunkMat = mat(0x93603b), leafMats = [mat(0x278f62),mat(0x38a96c),mat(0x65bf69)];
 const rockMat = mat(0x89969a), rockDark = mat(0x687c82), woodMat = mat(0x9c623b);
 // Shared tool materials were missing from the original character-rig setup.
 const toolWood=mat(0x93603b), toolDark=mat(0x44352d), toolMetal=mat(0xa9b9c2,.62);
 const bushBerryMat=mat(0xe75c66);
 const waterMat = new THREE.MeshStandardMaterial({
-  color:0x167fbd,roughness:0.19,metalness:0.22,
+  color:0x25b7d7,roughness:0.22,metalness:0.12,
   transparent:false
 });
 // Lightweight GPU-driven tropical water: layered moving waves and soft cyan
@@ -521,7 +551,7 @@ const waterSegments=lowPowerDevice?28:48;
 const oceanGeometry=new THREE.PlaneGeometry(220,220,waterSegments,waterSegments);
 const ocean = new THREE.Mesh(oceanGeometry,waterMat);
 ocean.rotation.x=-Math.PI/2; ocean.position.y=-1.7; ocean.receiveShadow=true; scene.add(ocean);
-const waterRing = new THREE.Mesh(new THREE.RingGeometry(29,38,96),new THREE.MeshBasicMaterial({color:0x6bd7df,transparent:true,opacity:.28,side:THREE.DoubleSide}));
+const waterRing = new THREE.Mesh(new THREE.RingGeometry(29,38,96),new THREE.MeshBasicMaterial({color:0x9df7ee,transparent:true,opacity:.24,side:THREE.DoubleSide}));
 waterRing.rotation.x=-Math.PI/2; waterRing.position.y=-1.62; scene.add(waterRing);
 
 const island = new THREE.Mesh(new THREE.CylinderGeometry(27.5,30.2,3.6,72,1),sandMat);
@@ -800,7 +830,20 @@ const npcActors=[
   {id:'tavi',name:'Tavi',role:'Coast Fisher',rig:tavi,position:new THREE.Vector3(10.2,0,18.6),label:createNpcNameplate('TAVI','Fisher',10.2,4.75,18.6),baseYaw:2.55}
 ];
 
+const raceData={
+  'Human':{desc:'Adaptable and balanced. Racial skill: Adaptation — briefly empowers weapon strikes and movement.',ability:'Adaptation'},
+  'High Elf':{desc:'An arcane scholar with elegant pointed ears. Racial skill: Arcane Affinity — unleash a focused arcane burst.',ability:'Arcane Affinity'},
+  'Forest Elf':{desc:'A nature-bound wanderer with leaflike features. Racial skill: Nature’s Blessing — restore health and gain protection.',ability:'Nature’s Blessing'},
+  'Orc':{desc:'A broad, tusked warrior built for close combat. Racial skill: Warrior’s Fury — greatly increase melee damage.',ability:'Warrior’s Fury'},
+  'Beastkin':{desc:'Choose wolf, fox, cat, rabbit or bear lineage. Racial skill: Predator’s Instinct — heighten speed and strike reach.',ability:'Predator’s Instinct'},
+  'Fairy':{desc:'A small winged magical being. Racial skill: Fairy Flight — glide swiftly with a short movement surge.',ability:'Fairy Flight'},
+  'Dragonkin':{desc:'A horned, scaled descendant of dragons. Racial skill: Dragon’s Breath — damage nearby enemies with elemental fire.',ability:'Dragon’s Breath'},
+  'Merfolk':{desc:'An ocean-born traveller with fins and shimmering scales. Racial skill: Ocean’s Grace — recover and move swiftly.',ability:'Ocean’s Grace'},
+  'Dwarf':{desc:'A sturdy, compact defender. Racial skill: Iron Resolve — greatly reduce incoming damage.',ability:'Iron Resolve'},
+  'Celestial':{desc:'A radiant being marked by the heavens. Racial skill: Radiant Pulse — damage nearby foes and restore health.',ability:'Radiant Pulse'}
+};
 const state={
+  race:'Human',beastKind:'Wolf',slimeKills:0,
   coins:25,level:1,xp:0,wood:0,stone:0,berries:0,capacity:20,
   health:140,stamina:125,attributePoints:0,skillPoints:0,
   attributes:{strength:5,agility:5,vitality:5,focus:5},
@@ -810,8 +853,8 @@ const state={
   inventoryOpen:false,shopOpen:false,started:!!window.__isleStartRequested,inBoat:false,boatYaw:0
 };
 const xpNeeded=()=>55+(state.level-1)*35;
-const maxHealth=()=>100+state.attributes.vitality*8+(state.className==='Warden'?25:0);
-const maxStamina=()=>100+state.attributes.agility*5+(state.className==='Ranger'?15:0);
+const maxHealth=()=>100+state.attributes.vitality*8+(state.className==='Warden'?25:0)+(state.race==='Orc'?15:0)+(state.race==='Dwarf'?20:0);
+const maxStamina=()=>100+state.attributes.agility*5+(state.className==='Ranger'?15:0)+(state.race==='Beastkin'?12:0);
 const resourceNames={wood:'Wood',stone:'Stone',berries:'Berries'};
 const sellPrices={wood:5,stone:7,berries:4};
 function loadGame(){
@@ -819,7 +862,8 @@ function loadGame(){
 }
 function saveGame(){try{localStorage.setItem('isle-fortune-save',JSON.stringify(state));}catch(e){console.warn('Save data could not be saved',e);}}
 loadGame();
-state.quests=Object.assign({wood:false,stone:false,shell:false,fisherRepairAccepted:false,fisherRepair:false},state.quests||{});
+state.quests=Object.assign({wood:false,stone:false,shell:false,fisherRepairAccepted:false,fisherRepair:false,slimeHunt:false},state.quests||{});
+state.race=raceData[state.race]?state.race:'Human';state.beastKind=state.beastKind||'Wolf';state.slimeKills=Number.isFinite(state.slimeKills)?state.slimeKills:0;
 state.appearance=Object.assign({name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},state.appearance||{});
 state.attributes=Object.assign({strength:5,agility:5,vitality:5,focus:5},state.attributes||{});
 state.skills=Object.assign({forager:0,trailblazer:0,merchant:0},state.skills||{});
