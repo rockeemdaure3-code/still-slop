@@ -386,7 +386,7 @@ button:disabled{filter:grayscale(.4);opacity:.45}
 .creator-preview{background:radial-gradient(ellipse at 50% 65%,#a8d78d,#408d86 72%)}
 #area{background:rgba(255,249,225,.95);border-color:#c5a56a}
 #actions{max-width:72vw;flex-wrap:wrap;justify-content:flex-end}
-@media(max-width:760px){#actions{max-width:96vw;right:7px;bottom:46px}.action{font-size:9px;padding:7px 8px}#bottom .pill:nth-child(2){display:none}}
+@media(max-width:760px){#actions{max-width:96vw;right:7px;bottom:46px}.action{font-size:9px;padding:7px 8px}#bottom{max-width:95vw;flex-wrap:wrap;justify-content:center;gap:4px}#bottom .pill{font-size:8px;padding:5px 6px}}
 .preview-avatar.race-high-elf .preview-head:before,.preview-avatar.race-forest-elf .preview-head:before,
 .preview-avatar.race-orc .preview-head:before,.preview-avatar.race-beastkin .preview-head:before,
 .preview-avatar.race-dragonkin .preview-head:before,.preview-avatar.race-merfolk .preview-head:before{
@@ -431,14 +431,14 @@ button:disabled{filter:grayscale(.4);opacity:.45}
     <p>Choose your race, become an adventurer, defend Sunhaven and uncover the magic hidden beyond its golden shores.</p>
     <button id="play-btn" type="button" onclick="window.__isleStartRequested=true;if(window.__isleBootReady)document.getElementById('start').style.display='none'" style="font-size:15px;padding:13px 25px">BEGIN ADVENTURE</button><br><button id="customize-btn" type="button" onclick="document.getElementById('customizer').classList.add('open')">CUSTOMIZE CHARACTER</button>
     <div class="hint">WASD to move · Mouse to look · E to interact · C character · J journal · I inventory<br>Click the world to capture your mouse. Press ESC to release it.</div>
-    <div class="build-stamp">BUILD // REBIRTH RPG · RACES + COMBAT FOUNDATION</div>
+    <div class="build-stamp">BUILD // REBIRTH RPG · QUEST + COMBAT LOOP</div>
     <div id="boot-error" class="boot-error" role="alert" hidden></div>
   </div>
 </div>
 <div id="inventory" class="overlay">
   <div class="modal panel">
     <div class="modal-head"><div><div class="brand">SYSTEM // ITEM STORAGE</div><h2>Inventory</h2></div><button class="close" data-close="inventory">✕</button></div>
-    <p class="muted">Gather resources around the island, then sell them here for coins.</p>
+    <p class="muted">Sell gathered supplies for coins. Slime cores are quest items: collect them from defeated slimes and bring them to Mira.</p>
     <div id="inventory-list"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:15px"><span class="muted" id="sell-value">Sell value: 0 coins</span><button id="sell-btn">Sell all resources</button></div>
   </div>
@@ -1444,7 +1444,7 @@ function movePlayer(dt){
     const classSpeed=state.className==='Ranger'?.85:0;
     const racialSpeed=performance.now()<raceMoveUntil?1.45:1;
     const speed=(5.2+state.boots*.8+(state.attributes.agility-5)*.12+state.skills.trailblazer*.45+classSpeed)*(sprinting?1.65:1)*racialSpeed;
-    if(sprinting)state.stamina=Math.max(0,state.stamina-28*dt);else state.stamina=Math.min(maxStamina(),state.stamina+17*dt);
+    if(sprinting)state.stamina=Math.max(0,state.stamina-28*dt);else if(!blocking)state.stamina=Math.min(maxStamina(),state.stamina+17*dt);
     const dx=direction.x*speed*dt,dz=direction.z*speed*dt;
     const nextX=player.position.x+dx,nextZ=player.position.z+dz;
     const dist=Math.hypot(nextX,nextZ);
