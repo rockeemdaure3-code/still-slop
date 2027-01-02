@@ -33,7 +33,10 @@ An internet connection is needed to load Three.js from jsDelivr.
 ## RPG systems
 
 - A redesigned human-style character rig with a face, hair, layered clothes, hands, articulated arms and legs, boots and a travel pack.
-- Mira, a human island guide near the trader's stall, points you toward the island's starter jobs.
+- Mira, the Pathfinder, offers island lore, starter-job guidance, and gathering advice through a multi-choice conversation.
+- Calder, the island merchant, explains selling and opens the upgrade shop through his own dialogue options.
+- Tavi, the coast fisher, offers a repeatable conversation and a side quest: deliver 3 wood for 45 coins and 35 XP.
+- NPCs have visible nameplates, proximity prompts, and short greeting animations. Press **E** near a resident to talk, then choose a response.
 - Choose a path: **Wayfarer**, **Ranger**, **Warden** or **Merchant**. Each path has a gameplay bonus.
 - Gain levels and earn attribute points and skill points.
 - Improve Strength, Agility, Vitality and Focus.
@@ -46,9 +49,13 @@ An internet connection is needed to load Three.js from jsDelivr.
 
 Open **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then save. GitHub Pages publishing must be enabled in the repository settings.
 
-## Testing status
+## Startup reliability and testing status
 
-The JavaScript module has been syntax-checked after the RPG rebuild. A full interactive browser play-through has not yet been completed, so camera feel, character appearance, collisions, guide interaction, quest rewards, progression and save/load behavior still need hands-on browser verification.
+- The title-screen buttons have parser-time fallback handlers, so they remain responsive even while the 3D engine is loading.
+- The Three.js module tries jsDelivr first and unpkg as a fallback. If both fail, the title screen displays a startup error instead of silently failing.
+- The title screen displays a build marker so a deployed website can be compared with the current `main` version.
+- The HTML was checked for duplicate IDs and missing static DOM references; the module and fallback script passed syntax checks.
+- A full live-browser play-through has not yet been completed. Movement, camera feel, collisions, NPC proximity, quest rewards, progression, and saving still need hands-on verification.
 
 ## System interface theme
 
