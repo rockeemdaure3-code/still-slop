@@ -592,8 +592,9 @@ function buildFlowerInstances(){
   const petalMeshes=colors.map(color=>new THREE.InstancedMesh(new THREE.SphereGeometry(.14,7,6),mat(color),flowerData.length*5));
   const centerMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,7,6),mat(0xffdc73),flowerData.length);
   const petalCounts=[0,0,0],dummy=new THREE.Object3D();
+  let stemCount=0,centerCount=0;
   for(const f of flowerData){
-    dummy.position.set(f.x,1.67,f.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();stemMesh.setMatrixAt(stemMesh.count++,dummy.matrix);
+    dummy.position.set(f.x,1.67,f.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();stemMesh.setMatrixAt(stemCount++,dummy.matrix);
     const colorIndex=Math.max(0,colors.indexOf(f.color));
     for(let j=0;j<5;j++){
       const a=j*Math.PI*2/5;
@@ -601,8 +602,9 @@ function buildFlowerInstances(){
       dummy.scale.set(.9,.8,.9);dummy.updateMatrix();
       petalMeshes[colorIndex].setMatrixAt(petalCounts[colorIndex]++,dummy.matrix);
     }
-    dummy.position.set(f.x,1.98,f.z);dummy.scale.set(1,1,1);dummy.updateMatrix();centerMesh.setMatrixAt(centerMesh.count++,dummy.matrix);
+    dummy.position.set(f.x,1.98,f.z);dummy.scale.set(1,1,1);dummy.updateMatrix();centerMesh.setMatrixAt(centerCount++,dummy.matrix);
   }
+  stemMesh.count=stemCount;centerMesh.count=centerCount;
   petalMeshes.forEach((mesh,i)=>{mesh.count=petalCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=true;scene.add(mesh);});
   stemMesh.instanceMatrix.needsUpdate=true;centerMesh.instanceMatrix.needsUpdate=true;
   stemMesh.frustumCulled=true;centerMesh.frustumCulled=true;scene.add(stemMesh,centerMesh);
