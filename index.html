@@ -475,23 +475,41 @@ const leftArm=avatar.leftArm,rightArm=avatar.rightArm,leftLeg=avatar.leftLeg,rig
 const toolWood=mat(0x79502e),toolMetal=mat(0xb9c4c3,.42),toolDark=mat(0x39444a,.58);
 function makeHandTool(kind){
   const tool=new THREE.Group();
-  const shaft=addMesh(tool,new THREE.CylinderGeometry(.035,.045,.72,8),toolWood,0,.31,0);
-  shaft.rotation.z=-.07;
   if(kind==='axe'){
-    addMesh(tool,new THREE.BoxGeometry(.34,.25,.13),toolMetal,-.16,.59,0,1,1,1).rotation.z=-.12;
-    addMesh(tool,new THREE.BoxGeometry(.09,.2,.15),toolDark,-.025,.57,0);
+    const handle=addMesh(tool,new THREE.CylinderGeometry(.035,.047,.88,10),toolWood,0,.39,0);
+    handle.rotation.z=-.025;
+    addMesh(tool,new THREE.TorusGeometry(.045,.018,7,14),toolDark,0,.13,0).rotation.x=Math.PI/2;
+    const bladeShape=new THREE.Shape();
+    bladeShape.moveTo(.025,-.17);
+    bladeShape.quadraticCurveTo(-.31,-.21,-.45,.015);
+    bladeShape.quadraticCurveTo(-.49,.20,-.32,.34);
+    bladeShape.quadraticCurveTo(-.14,.34,-.015,.16);
+    bladeShape.closePath();
+    const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape,{depth:.075,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.018,bevelThickness:.018}),toolMetal);
+    blade.position.set(-.015,.69,-.037);
+    blade.castShadow=true;
+    tool.add(blade);
+    addMesh(tool,new THREE.BoxGeometry(.12,.22,.15),toolDark,-.02,.68,0);
+    tool.position.set(0,-1.02,.12);
+    tool.scale.setScalar(.82);
+    rightArm.add(tool);
   }else{
-    addMesh(tool,new THREE.BoxGeometry(.57,.095,.13),toolMetal,0,.68,0);
-    addMesh(tool,new THREE.ConeGeometry(.095,.22,5),toolMetal,-.29,.68,0,1,1,1).rotation.z=Math.PI/2;
-    addMesh(tool,new THREE.ConeGeometry(.095,.22,5),toolMetal,.29,.68,0,1,1,1).rotation.z=-Math.PI/2;
+    const handle=addMesh(tool,new THREE.CylinderGeometry(.045,.055,1.48,10),toolWood,0,0,0);
+    handle.rotation.z=-.018;
+    addMesh(tool,new THREE.TorusGeometry(.057,.018,7,14),toolDark,0,-.20,0).rotation.x=Math.PI/2;
+    addMesh(tool,new THREE.TorusGeometry(.057,.018,7,14),toolDark,0,.07,0).rotation.x=Math.PI/2;
+    addMesh(tool,new THREE.BoxGeometry(.86,.12,.15),toolMetal,0,.68,0);
+    addMesh(tool,new THREE.ConeGeometry(.09,.27,6),toolMetal,-.48,.68,0,1,1,1).rotation.z=Math.PI/2;
+    addMesh(tool,new THREE.ConeGeometry(.09,.27,6),toolMetal,.48,.68,0,1,1,1).rotation.z=-Math.PI/2;
+    addMesh(tool,new THREE.CylinderGeometry(.11,.09,.18,8),toolDark,0,.68,0);
+    tool.position.set(0,1.08,.68);
+    tool.scale.setScalar(.82);
+    avatar.model.add(tool);
   }
-  tool.position.set(0,-1.01,.12);
-  tool.scale.setScalar(.92);
   tool.visible=false;
-  rightArm.add(tool);
   return tool;
 }
-const axeTool=makeHandTool('axe');
+const axeTool=makeHandTool('axe');const axeTool=makeHandTool('axe');
 const pickaxeTool=makeHandTool('pickaxe');
 let activeAction=null;
 const actionParticles=[];
@@ -764,8 +782,9 @@ function startGatherAction(target){
   target.working=true;
   target.respawnAt=Infinity;
   activeAction={
-    type,target,amount,elapsed:0,duration:type==='forage' ? 0.82 : 1.02,
-    hit:false,baseScale:target.group.scale.clone(),
+    type,target,amount,elapsed:0,duration:type==='forage' ? 0.82 : 2.28,
+    hit:false,hitCount:0,impactTimes:type==='chop'?[.30,1.06,1.82]:type==='mine'?[.43,1.19,1.95]:[.36],
+    baseScale:target.group.scale.clone(),
     baseRotation:target.group.rotation.clone()
   };
 }
@@ -914,31 +933,31 @@ function showActionStatus(label,progress){
 }
 function hideActionStatus(){$('action-status').classList.remove('active');}
 function landGatheringHit(action){
-  if(action.hit)return;
-  action.hit=true;
   const t=action.target;
+  const hitIndex=action.hitCount||0;
+  action.hitCount=hitIndex+1;
+  action.hit=true;
   const burstPos=new THREE.Vector3(t.position.x,action.type==='chop'?3.7:2.2,t.position.z);
   if(action.type==='chop'){
-    spawnActionBurst(burstPos,0xc18a55,10,2.6);
-    spawnActionBurst(burstPos,0x55a96c,5,1.7);
-    toast('Chop! Wood collected.');
+    spawnActionBurst(burstPos,0xc18a55,7,2.1);
+    spawnActionBurst(burstPos,0x55a96c,3,1.45);
+    toast('Chop! '+(hitIndex+1)+'/3');
   }else if(action.type==='mine'){
     burstPos.y=2.05;
-    spawnActionBurst(burstPos,0xaeb9bb,12,2.2);
-    spawnActionBurst(burstPos,0x7c898e,5,1.25);
-    toast('Strike! Stone collected.');
+    spawnActionBurst(burstPos,0xaeb9bb,8,2.0);
+    spawnActionBurst(burstPos,0x7c898e,4,1.25);
+    toast('CRACK! '+(hitIndex+1)+'/3');
   }else{
     burstPos.y=2.0;
     spawnActionBurst(burstPos,0x59a969,7,1.35);
     spawnActionBurst(burstPos,0xd95f68,4,1.1);
     toast('Berries gathered.');
   }
-  addResource(t.resource,action.amount);
-}
-function finishPlayerAction(action,now){
+}function finishPlayerAction(action,now){
   if(action.type==='chop'||action.type==='mine'||action.type==='forage'){
     const t=action.target;
     if(!action.hit)landGatheringHit(action);
+    addResource(t.resource,action.amount);
     t.group.scale.copy(action.baseScale);
     t.group.rotation.copy(action.baseRotation);
     t.group.visible=false;
@@ -961,6 +980,7 @@ function finishPlayerAction(action,now){
     action.target.rightArm.rotation.x=0;
   }
   axeTool.visible=false;pickaxeTool.visible=false;
+  pickaxeTool.rotation.set(0,0,0);
   avatar.model.position.y=0;avatar.model.rotation.set(0,0,0);
   leftArm.rotation.set(0,0,0);rightArm.rotation.set(0,0,0);
   leftLeg.rotation.set(0,0,0);rightLeg.rotation.set(0,0,0);
@@ -979,39 +999,48 @@ function updateActionAnimation(dt,now){
   axeTool.visible=a.type==='chop';
   pickaxeTool.visible=a.type==='mine';
   if(a.type==='chop'){
+    const cycle=.76,phase=(a.elapsed%cycle)/cycle;
     let swing;
-    if(p<.34)swing=mix(-.28,-2.28,smoothStep(p/.34));
-    else if(p<.62)swing=mix(-2.28,-.72,smoothStep((p-.34)/.28));
-    else swing=mix(-.72,-.25,smoothStep((p-.62)/.38));
+    if(phase<.38)swing=mix(-.55,-2.22,smoothStep(phase/.38));
+    else if(phase<.62)swing=mix(-2.22,-.32,smoothStep((phase-.38)/.24));
+    else swing=mix(-.32,-.55,smoothStep((phase-.62)/.38));
     rightArm.rotation.x=swing;
-    rightArm.rotation.z=mix(0,-.13,e);
-    leftArm.rotation.x=mix(-.08,-.92,smoothStep(Math.min(1,p/.3)));
-    avatar.model.rotation.x=mix(0,.16,e);
-    showActionStatus('Chopping tree',p);
-    if(p>=.48&&!a.hit)landGatheringHit(a);
-    if(a.target&&a.hit){
-      const wobble=Math.sin(a.elapsed*34)*.13*(1-p);
+    rightArm.rotation.z=mix(-.03,-.55,smoothStep(phase));
+    leftArm.rotation.x=mix(-.08,-.42,smoothStep(phase));
+    leftArm.rotation.z=.16;
+    avatar.model.rotation.y=Math.sin(phase*Math.PI)*.12;
+    avatar.model.rotation.x=phase>.38&&phase<.62?.12:0;
+    showActionStatus('Chopping tree · '+Math.min(3,a.hitCount||0)+'/3',p);
+    if((a.hitCount||0)<3&&a.elapsed>=a.impactTimes[a.hitCount||0])landGatheringHit(a);
+    if(a.hitCount){
+      const wobble=Math.sin(a.elapsed*36)*.10*(1-p);
       a.target.group.rotation.z=a.baseRotation.z+wobble;
-      const shrink=1-smoothStep(Math.max(0,(p-.72)/.28))*.96;
+      a.target.group.rotation.x=a.baseRotation.x+Math.sin(a.elapsed*29)*.055*(1-p);
+      const shrink=1-smoothStep(Math.max(0,(p-.91)/.09))*.96;
       a.target.group.scale.copy(a.baseScale).multiplyScalar(shrink);
     }
   }else if(a.type==='mine'){
-    let swing;
-    if(p<.36)swing=mix(-.2,-2.0,smoothStep(p/.36));
-    else if(p<.62)swing=mix(-2.0,-.62,smoothStep((p-.36)/.26));
-    else swing=mix(-.62,-.2,smoothStep((p-.62)/.38));
-    rightArm.rotation.x=swing;
-    rightArm.rotation.z=.1;
-    leftArm.rotation.x=mix(-.05,-.72,smoothStep(Math.min(1,p/.34)));
-    avatar.model.rotation.x=mix(0,.12,e);
-    showActionStatus('Mining stone',p);
-    if(p>=.49&&!a.hit)landGatheringHit(a);
-    if(a.target&&a.hit){
-      a.target.group.rotation.y=a.baseRotation.y+Math.sin(a.elapsed*42)*.12*(1-p);
-      const shrink=1-smoothStep(Math.max(0,(p-.76)/.24))*.94;
-      a.target.group.scale.copy(a.baseScale).multiplyScalar(shrink);
-    }
-  }else if(a.type==='forage'){
+    const cycle=.76,phase=(a.elapsed%cycle)/cycle;
+    let pickSwing;
+    if(phase<.44)pickSwing=mix(.12,-1.02,smoothStep(phase/.44));
+    else if(phase<.64)pickSwing=mix(-1.02,1.12,smoothStep((phase-.44)/.20));
+    else pickSwing=mix(1.12,.12,smoothStep((phase-.64)/.36));
+    pickaxeTool.rotation.x=pickSwing;
+    pickaxeTool.rotation.z=Math.sin(phase*Math.PI)*.035;
+    rightArm.rotation.x=-.74+Math.sin(phase*Math.PI)*.08;
+    rightArm.rotation.z=-.40;
+    leftArm.rotation.x=-.96+Math.sin(phase*Math.PI)*.08;
+    leftArm.rotation.z=.40;
+    avatar.model.rotation.x=phase>.44&&phase<.64?.18:phase<.44?-.055:0;
+    avatar.model.position.y=phase>.44&&phase<.64?-.10:0;
+    showActionStatus('Mining stone · '+Math.min(3,a.hitCount||0)+'/3',p);
+    if((a.hitCount||0)<3&&a.elapsed>=a.impactTimes[a.hitCount||0])landGatheringHit(a);
+    if(a.hitCount){
+      a.target.group.rotation.y=a.baseRotation.y+Math.sin(a.elapsed*44)*.095*(1-p);
+      a.target.group.rotation.z=Math.sin(a.elapsed*39)*.055*(1-p);
+      const chipShake=1+Math.sin(a.elapsed*41)*.018*(1-p);
+      a.target.group.scale.copy(a.baseScale).multiplyScalar(chipShake*(1-smoothStep(Math.max(0,(p-.92)/.08))*.94));
+    }  }else if(a.type==='forage'){
     avatar.model.position.y=-.14*smoothStep(Math.min(1,p/.22));
     avatar.model.rotation.x=.2;
     rightArm.rotation.x=mix(-.1,-1.08,smoothStep(Math.min(1,p/.5)));
@@ -1063,7 +1092,7 @@ function animate(){
   const t=now*.00025;ocean.material.color.setHSL(.52,.64,.43+Math.sin(t)*.018);
   renderer.render(scene,camera);
 }
-animate();animate();
+animate();
 window.addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
 });
