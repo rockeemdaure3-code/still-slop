@@ -962,6 +962,7 @@ function applyAppearance(){
   $('preview-head').style.setProperty('--skin',a.skin);
   $('preview-hair').style.setProperty('--hair',a.hair);$('preview-hair').className='preview-hair '+a.hairStyle;
   $('preview-body').style.setProperty('--shirt',a.shirt);$('preview-pants').style.setProperty('--pants',a.pants);
+  $('avatar-preview').className='preview-avatar race-'+state.race.toLowerCase().replace(/[^a-z]+/g,'-');
 }
 function readAppearance(){
   state.race=$('race-choice').value;state.beastKind=$('beast-kind-choice').value;
@@ -1289,7 +1290,7 @@ function interact(){
   startGatherAction(target);
 }
 const areas=[
-  {name:'Sunny Shore',x:0,z:10,r:11,id:'shore'},
+  {name:'Sunhaven Island',x:0,z:10,r:11,id:'shore'},
   {name:'Jungle Grove',x:-15,z:-14,r:8,id:'jungle'},
   {name:'Stone Ridge',x:15,z:-12,r:8,id:'ridge'},
   {name:'North Cove',x:0,z:-22,r:7,id:'cove'}
