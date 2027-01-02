@@ -963,6 +963,18 @@ $('randomize-avatar').addEventListener('click',()=>{
 $('save-avatar').addEventListener('click',readAppearance);
 $('customize-btn').addEventListener('click',()=>{applyAppearance();openOverlay('customizer');});
 applyAppearance();
+function createSlime(x,z,index){
+  const group=new THREE.Group();group.position.set(x,1.45,z);scene.add(group);
+  const body=addMesh(group,new THREE.SphereGeometry(.72,14,11),mat([0x65d86d,0x6ac8ec,0x9b83e8][index%3],.42),0,.43,0,1,.78,1);
+  const eyeWhite=mat(0xffffff,.35),eyeDark=mat(0x18313b,.35);
+  for(const side of [-1,1]){
+    addMesh(group,new THREE.SphereGeometry(.105,8,6),eyeWhite,side*.25,.55,.58,1,1,.55);
+    addMesh(group,new THREE.SphereGeometry(.05,8,6),eyeDark,side*.25,.55,.635,1,1,.45);
+  }
+  addMesh(group,new THREE.SphereGeometry(.12,8,6),mat(0xffffff,.25),-.25,.82,.35,.75,.48,.25);
+  enemies.push({group,body,spawn:{x,z},hp:48,maxHp:48,active:true,respawnAt:0,nextAttack:performance.now()+1800,phase:index*1.4});
+}
+[[-10,-4],[12,-4],[1,-17],[-19,8]].forEach((p,i)=>createSlime(p[0],p[1],i));
 const countItems=()=>state.wood+state.stone+state.berries;
 function addXP(amount){
   state.xp+=Math.round(amount*(1+Math.max(0,state.attributes.focus-5)*.025));
@@ -1104,6 +1116,7 @@ $('character-btn').addEventListener('click',()=>{renderCharacterSheet();openOver
 $('journal-btn').addEventListener('click',()=>{renderJournal();openOverlay('journal');});
 $('class-choice').addEventListener('change',e=>{state.className=e.target.value;state.health=Math.min(maxHealth(),state.health);state.stamina=Math.min(maxStamina(),state.stamina);toast('Path changed to '+state.className);updateHUD();saveGame();renderCharacterSheet();});
 $('ability-btn').addEventListener('click',activateRacialAbility);
+$('ability-btn').addEventListener('click',activateRacialAbility);
 
 $('sell-btn').addEventListener('click',sellResources);
 $('inventory-btn').addEventListener('click',()=>{renderInventory();openOverlay('inventory');});
@@ -1121,12 +1134,15 @@ document.addEventListener('keydown',e=>{
   if(e.code==='KeyI'&&!e.repeat){renderInventory();$('inventory').classList.toggle('open');}
   if(e.code==='KeyQ'&&!e.repeat&&state.started)activateRacialAbility();
   if(e.code==='KeyF'&&!e.repeat&&state.started)basicAttack();
+  if(e.code==='KeyQ'&&!e.repeat&&state.started)activateRacialAbility();
+  if(e.code==='KeyF'&&!e.repeat&&state.started)basicAttack();
   if(e.code==='KeyC'&&!e.repeat){renderCharacterSheet();$('character-sheet').classList.toggle('open');}
   if(e.code==='KeyJ'&&!e.repeat){renderJournal();$('journal').classList.toggle('open');}
   if(e.code==='Escape'){['inventory','shop','character-sheet','journal','customizer','dialogue'].forEach(closeOverlay);}
   if(e.code==='KeyE'&&!e.repeat&&state.started&&!$('inventory').classList.contains('open')&&!$('shop').classList.contains('open'))interact();
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
+document.addEventListener('mousedown',e=>{if(e.button===0&&state.started&&document.pointerLockElement===renderer.domElement)basicAttack();});
 document.addEventListener('mousedown',e=>{if(e.button===0&&state.started&&document.pointerLockElement===renderer.domElement)basicAttack();});
 renderer.domElement.addEventListener('click',()=>{if(state.started&&!document.pointerLockElement&&!$('inventory').classList.contains('open')&&!$('shop').classList.contains('open'))renderer.domElement.requestPointerLock?.();});
 let yaw=0,pitch=.32;
@@ -1319,6 +1335,80 @@ function updateCamera(){
   camera.position.copy(focus).add(offset);camera.position.y+=state.inBoat?3.2:1.6;
   cameraTarget.set(focus.x,focus.y+(state.inBoat?.5:1.75),focus.z);camera.lookAt(cameraTarget);
 }
+function damageEnemy(enemy,amount){
+  if(!enemy.active)return;
+  enemy.hp=Math.max(0,enemy.hp-amount);
+  spawnActionBurst(new THREE.Vector3(enemy.group.position.x,2.05,enemy.group.position.z),0x8eff9b,7,1.65);
+  if(enemy.hp<=0){
+    enemy.active=false;enemy.group.visible=false;enemy.respawnAt=performance.now()+18000;
+    state.slimeKills=(state.slimeKills||0)+1;state.coins+=12;addXP(22);checkQuests();updateHUD();renderJournal();saveGame();
+    toast('Wild slime defeated · +12 coins · +22 XP');
+  }
+}
+function basicAttack(){
+  const now=performance.now();if(now<attackCooldownUntil||activeAction||state.inBoat)return;
+  attackCooldownUntil=now+520;combatSwingTime=.34;swordTool.visible=true;
+  const reach=state.race==='Beastkin'&&state.beastKind!=='Bear'?3.9:3.15;
+  let target=null,best=reach;
+  for(const enemy of enemies){if(!enemy.active)continue;const d=distance2D(player.position,enemy.group.position);if(d<best){best=d;target=enemy;}}
+  if(target){
+    let damage=20+Math.round(state.attributes.strength*1.6);
+    if(now<damageBoostUntil)damage=Math.round(damage*1.65);
+    damageEnemy(target,damage);toast('Sword strike · '+damage+' damage');
+  }else{
+    const origin=player.position.clone();origin.y+=1.9;spawnActionBurst(origin,0xccefff,3,.65);
+  }
+}
+function activateRacialAbility(){
+  const now=performance.now();if(!state.started||state.inBoat)return;
+  if(now<raceCooldownUntil){toast('Racial skill recharging · '+Math.ceil((raceCooldownUntil-now)/1000)+'s');return;}
+  raceCooldownUntil=now+18000;
+  const pulse=(range,damage,color)=>{
+    for(const enemy of enemies)if(enemy.active&&distance2D(player.position,enemy.group.position)<=range)damageEnemy(enemy,damage);
+    const pos=player.position.clone();pos.y+=1.5;spawnActionBurst(pos,color,16,3.1);
+  };
+  switch(state.race){
+    case 'Human':damageBoostUntil=now+7000;raceMoveUntil=now+7000;toast('ADAPTATION · weapon and movement enhanced');break;
+    case 'High Elf':pulse(6,27,0x78c9ff);damageBoostUntil=now+4500;toast('ARCANE AFFINITY · arcane burst');break;
+    case 'Forest Elf':state.health=Math.min(maxHealth(),state.health+34);damageGuardUntil=now+7000;pulse(2,8,0x73ed9c);toast('NATURE’S BLESSING · health restored');break;
+    case 'Orc':damageBoostUntil=now+8500;toast('WARRIOR’S FURY · melee power increased');break;
+    case 'Beastkin':raceMoveUntil=now+8500;damageBoostUntil=now+5000;toast('PREDATOR’S INSTINCT · speed and reach increased');break;
+    case 'Fairy':raceMoveUntil=now+7500;fairyFlightUntil=now+7500;damageGuardUntil=now+3500;toast('FAIRY FLIGHT · glide surge activated');break;
+    case 'Dragonkin':pulse(6.5,36,0xff9a52);toast('DRAGON’S BREATH · a wave of fire erupts');break;
+    case 'Merfolk':state.health=Math.min(maxHealth(),state.health+28);state.stamina=maxStamina();raceMoveUntil=now+7000;pulse(3.5,12,0x65e9ef);toast('OCEAN’S GRACE · renewed by the tide');break;
+    case 'Dwarf':damageGuardUntil=now+9000;toast('IRON RESOLVE · incoming damage reduced');break;
+    case 'Celestial':pulse(5.5,25,0xffe68a);state.health=Math.min(maxHealth(),state.health+20);damageGuardUntil=now+4500;toast('RADIANT PULSE · light restores and strikes');break;
+  }
+  updateHUD();saveGame();
+}
+function updateCombatAnimation(dt){
+  if(combatSwingTime>0){
+    combatSwingTime=Math.max(0,combatSwingTime-dt);
+    const phase=1-combatSwingTime/.34;
+    rightArm.rotation.x=-1.18*Math.sin(phase*Math.PI);
+    rightArm.rotation.z=-.12-.35*Math.sin(phase*Math.PI);
+    swordTool.rotation.z=-.22-.48*Math.sin(phase*Math.PI);
+  }else if(!activeAction){swordTool.visible=true;swordTool.rotation.z=-.22;}
+}
+function updateEnemies(dt,now){
+  for(const enemy of enemies){
+    if(!enemy.active){
+      if(now>=enemy.respawnAt){enemy.active=true;enemy.hp=enemy.maxHp;enemy.group.visible=true;enemy.group.position.set(enemy.spawn.x,1.45,enemy.spawn.z);enemy.nextAttack=now+1800;}
+      continue;
+    }
+    const dx=player.position.x-enemy.group.position.x,dz=player.position.z-enemy.group.position.z,d=Math.hypot(dx,dz);
+    enemy.group.position.y=1.45+Math.abs(Math.sin(now*.004+enemy.phase))*.2;
+    enemy.body.scale.y=.78+Math.sin(now*.006+enemy.phase)*.05;
+    if(!state.inBoat&&d<13&&d>1.45){
+      enemy.group.position.x+=dx/d*1.65*dt;enemy.group.position.z+=dz/d*1.65*dt;enemy.group.rotation.y=Math.atan2(dx,dz);
+    }
+    if(!state.inBoat&&d<1.65&&now>=enemy.nextAttack){
+      const reduction=now<damageGuardUntil?.48:1;
+      state.health=Math.max(0,state.health-9*reduction);enemy.nextAttack=now+1050;updateHUD();toast('Wild slime hit you!');
+      if(state.health<=0){state.health=maxHealth();player.position.copy(startPosition);toast('You were defeated. Restored at Sunhaven village.');}
+    }
+  }
+}
 function updateObjects(now,dt){
   nodes.forEach(n=>{
     if(!n.active&&now>n.respawnAt){
@@ -1427,7 +1517,7 @@ function landGatheringHit(action){
   }else if(action.type==='talk'&&action.target?.rightArm){
     action.target.rightArm.rotation.x=0;
   }
-  axeTool.visible=false;pickaxeTool.visible=false;
+  axeTool.visible=false;pickaxeTool.visible=false;swordTool.visible=true;
   pickaxeTool.rotation.set(0,0,0);
   avatar.model.position.y=0;avatar.model.rotation.set(0,0,0);
   leftArm.rotation.set(0,0,0);rightArm.rotation.set(0,0,0);
@@ -1445,7 +1535,7 @@ function updateActionAnimation(dt,now){
   avatar.model.rotation.x=0;
   avatar.model.rotation.z=0;
   axeTool.visible=a.type==='chop';
-  pickaxeTool.visible=a.type==='mine';
+  pickaxeTool.visible=a.type==='mine';swordTool.visible=false;
   if(a.type==='chop'){
     const cycle=.76,phase=(a.elapsed%cycle)/cycle;
     let swing;
@@ -1532,6 +1622,8 @@ function animate(){
     movePlayer(dt);
     if(gatherLock>0)gatherLock-=dt;
     updateObjects(now,dt);
+    updateEnemies(dt,now);
+    updateCombatAnimation(dt);
     updateActionAnimation(dt,now);
     if(now-lastAreaUpdate>600){updateArea();lastAreaUpdate=now;}
     updatePrompt();updateCamera();
