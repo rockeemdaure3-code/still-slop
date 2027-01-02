@@ -1,6 +1,6 @@
 # Isle of Fortune: Rebirth — Fantasy Island RPG
 
-A browser-based 3D fantasy island RPG built on the existing Three.js game foundation. The current Rebirth build focuses on a brighter tropical starting island, playable race selection, the first real combat encounter, and the first combat quest while retaining the existing NPCs, shops, gathering, progression and browser saves.
+A browser-based 3D fantasy island RPG built on the existing Three.js foundation. Rebirth focuses on a brighter tropical starting island, selectable fantasy races, a starter combat loop, NPC quests and meaningful rewards while retaining the existing character progression, shops, gathering and rowboat.
 
 ## Run locally
 
@@ -24,7 +24,10 @@ An internet connection is needed to load Three.js from jsDelivr (with unpkg as a
 - **Mouse** — rotate the camera (click the world to capture the mouse)
 - **Space** — jump
 - **Shift** — sprint while stamina remains
-- **F** or **left mouse button** — sword attack
+- **F** or **left mouse button** — directional basic slash
+- **R** — heavy slash (uses stamina)
+- **Ctrl** — dodge (short invulnerability window; uses stamina)
+- **Hold B** or **right mouse button** — block (reduces incoming damage and drains stamina)
 - **Q** — use the selected race's active racial skill (18-second cooldown)
 - **E** — gather, speak with an NPC, board the boat, or interact with a nearby point of interest
 - **C** — character sheet
@@ -35,16 +38,17 @@ An internet connection is needed to load Three.js from jsDelivr (with unpkg as a
 
 ## Rebirth features currently in the build
 
-### Sunhaven starting island
-- Brighter blue sky, clearer daylight, saturated green grass, turquoise water and pale golden sand.
-- Added village cottages, a small plaza feel and glowing crystal landmarks.
-- Existing palms, rocks, bushes, instanced flowers, dock, trader stall, treasure shells, NPCs and boat remain.
-- Existing regional discovery, NPC dialogue and shop systems are preserved.
+### Sunhaven
+- Bright blue sky, clearer daylight, saturated green grass, turquoise water and pale golden sand.
+- Added colourful village cottages, small plaza details and glowing crystal landmarks.
+- Existing palms, rocks, bushes, instanced flowers, dock, trader stall, treasure shells, NPCs and rowboat remain.
+- Existing regional discovery, shop, class paths, XP, attributes and browser save are retained.
+- UI restyled with warm parchment, forest-green and gold fantasy colours.
 
-### Playable races
-The character creator offers ten selectable races: Human, High Elf, Forest Elf, Orc, Beastkin, Fairy, Dragonkin, Merfolk, Dwarf and Celestial. The character model receives race-specific visual traits such as pointed ears, tusks, beast ears/tail, fairy wings, dragon horns/tail, fins, dwarf beard and celestial halo. Beastkin can select Wolf, Fox, Cat, Rabbit or Bear lineage. Race selection is saved in browser storage.
+### Ten selectable races
+Human, High Elf, Forest Elf, Orc, Beastkin, Fairy, Dragonkin, Merfolk, Dwarf and Celestial are available in the character creator. The in-world character receives race-specific visual features such as pointed ears, tusks, beast ears/tail, fairy wings, dragon horns/tail, fins, dwarf beard and celestial halo. Beastkin can select Wolf, Fox, Cat, Rabbit or Bear lineage. Race and appearance are saved in browser storage.
 
-Each race has a usable Q ability:
+Each race has a usable Q skill:
 - Human — Adaptation: temporary weapon and movement boost.
 - High Elf — Arcane Affinity: damaging arcane pulse and short damage boost.
 - Forest Elf — Nature's Blessing: healing and brief protection.
@@ -56,13 +60,15 @@ Each race has a usable Q ability:
 - Dwarf — Iron Resolve: brief damage reduction.
 - Celestial — Radiant Pulse: area damage, healing and brief protection.
 
-### First combat loop
-- A sword is equipped on the player character.
-- Use **F** or **left mouse** to attack nearby wild slimes.
-- Four wild slimes patrol/chase and attack when close.
-- Defeating slimes awards coins and XP; defeated slimes respawn.
-- The **Slime Trouble** quest tracks defeats and pays a reward after three slimes.
-- Player health, defeat recovery and racial defensive abilities are connected to the existing HUD.
+### Starter combat and quest loop
+1. Speak with **Mira** in Sunhaven and accept **Slime Trouble**.
+2. Explore the inland paths and fight the wild slimes.
+3. Use directional basic slashes (**F / left mouse**) or heavy slashes (**R**). Dodge with **Ctrl**, block by holding **B / right mouse**, and use your race skill with **Q**.
+4. Defeated slimes award coins and XP, show a health bar during combat, and drop a glowing Slime Core on the ground.
+5. Walk over the core to collect it. Collect three cores and defeat three slimes.
+6. Return to Mira and turn in the three cores for **100 coins and 90 XP**.
+
+The quest is explicitly accepted and turned in through dialogue; it no longer silently auto-completes just because the player has defeated enough enemies. Slimes pursue the player, attack at close range, stagger when hit and respawn after defeat. A player's block reduces incoming damage while draining stamina, and a dodge provides a short invulnerability window.
 
 ### Existing RPG systems retained
 - Character paths: Wayfarer, Ranger, Warden and Merchant.
@@ -70,26 +76,27 @@ Each race has a usable Q ability:
 - NPCs Mira, Calder and Tavi with dialogue and Tavi's rowboat repair quest.
 - Quest journal, inventory, resource gathering, selling and upgrade shop.
 - Rowboat boarding and steering.
-- Character appearance, progression, resources and quest progress are saved with localStorage.
+- Character appearance, race, progression, resources and quest state saved with localStorage.
 
 ## Still planned / not yet implemented
 
-This is an incremental overhaul, not the finished 32-section master plan. The following remain future work:
-- A full world map and multi-island destination/travel system.
+This is an incremental overhaul, not the finished master plan. Future work includes:
+- A complete world map and multi-island destination/travel system.
 - Fully built Verdantwild, Coralreach, Emberpeak, Cloudspire and Crystalbloom islands.
-- Elemental spell schools and weapon classes beyond the current starter sword.
-- More enemy families, boss encounters and advanced enemy attack patterns.
+- Elemental spell schools and additional weapon categories beyond the starter sword.
+- More enemy families, unique bosses and advanced enemy attack patterns.
 - Full equipment/armour loot, equipping and rarity progression.
-- Full animation sets, jump/landing polish, dodge/block and combat hit reactions.
-- A full 3D rotatable race preview and deeper race-specific body rigs, outfits and customization.
+- Full animation sets, dodge/block animation polish, hit reactions and race-specific movement.
+- A fully 3D rotatable race preview and deeper race-specific body rigs, outfits and customization.
 - Ambient audio, per-island music and environmental soundscapes.
 
 ## Publishing with GitHub Pages
 
-Open **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then save. GitHub Pages publishing is a separate repository setting and has not been enabled by this code change.
+Open **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then save. GitHub Pages publishing is a separate repository setting and has not been enabled by these code changes.
 
 ## Verification status
 
-- Both inline scripts pass JavaScript syntax parsing.
-- Static checks found no duplicate HTML IDs and all direct `$('id')` references now resolve, except `skill-points-note`, which is created dynamically before use.
-- The game has **not** had a full live-browser play-through in this environment. Race changes, combat feel, enemy damage, quest rewards, collisions, saves and frame rate still require hands-on browser verification. Do not treat syntax validation as a gameplay test.
+- The two inline JavaScript scripts pass syntax parsing.
+- Static checks found no duplicate HTML IDs or missing direct `$('id')` references.
+- Static checks found one keydown, keyup, mousedown and mouseup handler (no duplicate combat input handlers).
+- A full live-browser play-through has not yet been completed in this environment. Race selection, melee timing, enemy collisions, core collection, quest turn-in, save persistence and frame rate still require hands-on browser verification. Do not treat syntax validation as a gameplay test.
