@@ -796,8 +796,16 @@ function makeHandTool(kind){
 }
 const axeTool=makeHandTool('axe');
 const pickaxeTool=makeHandTool('pickaxe');
+const swordTool=new THREE.Group();
+addMesh(swordTool,new THREE.CylinderGeometry(.055,.055,.28,8),toolWood,0,-.02,0);
+addMesh(swordTool,new THREE.BoxGeometry(.16,.12,.22),toolDark,0,.12,0);
+addMesh(swordTool,new THREE.BoxGeometry(.12,.92,.065),toolMetal,0,.62,0);
+addMesh(swordTool,new THREE.ConeGeometry(.085,.22,4),toolMetal,0,1.18,0);
+swordTool.position.set(0,-.88,.31);swordTool.rotation.z=-.22;rightArm.add(swordTool);
 let activeAction=null;
 const actionParticles=[];
+const enemies=[];
+let attackCooldownUntil=0,combatSwingTime=0,raceCooldownUntil=0,damageBoostUntil=0,damageGuardUntil=0,raceMoveUntil=0,fairyFlightUntil=0;
 player.position.set(0,1.62,11);
 player.rotation.y=Math.PI;
 const startPosition=player.position.clone();
@@ -871,9 +879,52 @@ state.className=state.className||'Wayfarer';
 state.health=Number.isFinite(state.health)?state.health:100+state.attributes.vitality*8;
 state.stamina=Number.isFinite(state.stamina)?state.stamina:100+state.attributes.agility*5;
 state.attributePoints=state.attributePoints||0;state.skillPoints=state.skillPoints||0;
+let raceAdornment=null;
+function applyRaceVisuals(){
+  if(raceAdornment){avatar.model.remove(raceAdornment);raceAdornment.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==skin&&o.material!==hairMaterial){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});raceAdornment=null;}
+  raceAdornment=new THREE.Group();avatar.model.add(raceAdornment);
+  const race=state.race,skinMat=skin;
+  const mesh=(geo,material,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=false;m.receiveShadow=false;raceAdornment.add(m);return m;};
+  avatar.model.scale.setScalar(race==='Fairy'?.72:race==='Dwarf'?.84:race==='Orc'?1.1:1);
+  if(['High Elf','Forest Elf'].includes(race))for(const side of [-1,1]){const ear=mesh(new THREE.ConeGeometry(.12,.5,5),skinMat,side*.38,2.31,.015,.78,1,.62);ear.rotation.z=-side*.94;}
+  if(race==='Orc')for(const side of [-1,1]){const tusk=mesh(new THREE.ConeGeometry(.075,.25,7),mat(0xffe9c7),side*.16,2.12,.27,.8,1,.8);tusk.rotation.x=Math.PI;}
+  if(race==='Beastkin'){
+    const kinds={Wolf:[.13,.48],Fox:[.15,.5],Cat:[.12,.4],Rabbit:[.11,.68],Bear:[.2,.35]};const [w,h]=kinds[state.beastKind]||kinds.Wolf;
+    for(const side of [-1,1]){const ear=mesh(new THREE.ConeGeometry(w,h,7),hairMaterial,side*.22,2.56,.02,1,1,.82);ear.rotation.z=-side*.22;}
+    const tail=mesh(new THREE.CapsuleGeometry(.13,.68,4,7),hairMaterial,0,.85,-.5,.85,.8,.85);tail.rotation.x=-.85;tail.rotation.z=.55;
+  }
+  if(race==='Fairy'){
+    const wingMat=mat(0x9feaff,.3);wingMat.transparent=true;wingMat.opacity=.72;wingMat.emissive.set(0x399ac9);wingMat.emissiveIntensity=.28;wingMat.side=THREE.DoubleSide;
+    for(const side of [-1,1]){const wing=mesh(new THREE.SphereGeometry(1,12,10),wingMat,side*.43,1.92,-.26,.48,.75,.095);wing.rotation.z=side*.28;}
+  }
+  if(race==='Dragonkin'){
+    const horn=mat(0x3e4e58,.72);for(const side of [-1,1]){const h=mesh(new THREE.ConeGeometry(.12,.56,7),horn,side*.23,2.68,-.02,1,1,1);h.rotation.z=side*.32;}
+    const tail=mesh(new THREE.CapsuleGeometry(.13,.7,4,7),mat(0x557f87),0,.72,-.48,1,.85,1);tail.rotation.x=-.85;tail.rotation.z=-.3;
+    for(let i=0;i<5;i++)mesh(new THREE.ConeGeometry(.055,.16,5),mat(0x77a9a2),0,1.25+i*.12,-.46,.9,1,.8);
+  }
+  if(race==='Merfolk'){
+    const finMat=mat(0x55c8cf,.45);for(const side of [-1,1]){const fin=mesh(new THREE.ConeGeometry(.18,.5,6),finMat,side*.4,2.3,.02,1,1,.55);fin.rotation.z=-side*1.1;}
+    mesh(new THREE.SphereGeometry(.24,10,8),mat(0x56cbd0,.45),0,.78,-.48,1.3,.72,.72);
+  }
+  if(race==='Dwarf'){
+    mesh(new THREE.SphereGeometry(.25,12,10),mat(0x8b5538),0,2.02,.13,1.15,1.0,.9);
+    mesh(new THREE.SphereGeometry(.19,10,8),mat(0xc49a65),0,1.92,.19,1.1,.82,.85);
+  }
+  if(race==='Celestial'){
+    const halo=mesh(new THREE.TorusGeometry(.34,.035,8,24),mat(0xf5d477,.48),0,2.85,-.02,1,1,.8);halo.rotation.x=Math.PI/2;
+    const runeMat=mat(0xf6e7a1,.38);runeMat.emissive.set(0xffd45c);runeMat.emissiveIntensity=.7;
+    mesh(new THREE.SphereGeometry(.055,8,6),runeMat,-.22,2.34,.285,1,1,.4);mesh(new THREE.SphereGeometry(.055,8,6),runeMat,.22,2.34,.285,1,1,.4);
+  }
+}
+function updateRaceDescription(){
+  const data=raceData[state.race]||raceData.Human;
+  const desc=$('race-description');if(desc)desc.textContent=data.desc;
+  const beastWrap=$('beast-kind-wrap');if(beastWrap)beastWrap.hidden=state.race!=='Beastkin';
+}
 function applyAppearance(){
   const a=state.appearance;
   skin.color.set(a.skin);hairMaterial.color.set(a.hair);shirt.color.set(a.shirt);shorts.color.set(a.pants);
+  $('race-choice').value=state.race;$('beast-kind-choice').value=state.beastKind;updateRaceDescription();applyRaceVisuals();
   hairCap.visible=a.hairStyle!=='bald';hairFringe.visible=a.hairStyle==='short';
   spikes.visible=a.hairStyle==='spiky';
   hairCap.scale.set(1,a.hairStyle==='spiky'?.56:.52,1);
@@ -885,10 +936,12 @@ function applyAppearance(){
   $('preview-body').style.setProperty('--shirt',a.shirt);$('preview-pants').style.setProperty('--pants',a.pants);
 }
 function readAppearance(){
+  state.race=$('race-choice').value;state.beastKind=$('beast-kind-choice').value;
   state.appearance={name:$('avatar-name').value.trim().slice(0,18)||'Island Explorer',skin:$('skin-choice').value,hair:$('hair-color').value,hairStyle:$('hair-style').value,shirt:$('shirt-color').value,pants:$('pants-color').value};
   applyAppearance();saveGame();toast('Explorer appearance saved!');
 }
 function refreshPreview(){
+  $('preview-avatar').className='preview-avatar race-'+$('race-choice').value.toLowerCase().replace(/[^a-z]+/g,'-');
   $('preview-head').style.setProperty('--skin',$('skin-choice').value);
   $('preview-hair').style.setProperty('--hair',$('hair-color').value);
   $('preview-hair').className='preview-hair '+$('hair-style').value;
@@ -896,6 +949,8 @@ function refreshPreview(){
   $('preview-pants').style.setProperty('--pants',$('pants-color').value);
 }
 ['skin-choice','hair-style','hair-color','shirt-color','pants-color'].forEach(id=>$(id).addEventListener('input',refreshPreview));
+$('race-choice').addEventListener('change',()=>{state.race=$('race-choice').value;updateRaceDescription();applyRaceVisuals();saveGame();});
+$('beast-kind-choice').addEventListener('change',()=>{state.beastKind=$('beast-kind-choice').value;applyRaceVisuals();saveGame();});
 $('randomize-avatar').addEventListener('click',()=>{
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   $('skin-choice').value=pick(['#f2c6a0','#d99b72','#a96845','#70432f','#f0d5bd']);
@@ -921,7 +976,7 @@ function updateHUD(){
   $('coins').textContent=state.coins.toLocaleString();
   $('capacity').textContent=countItems()+' / '+state.capacity;
   $('hero-name').textContent=state.appearance.name;
-  $('hero-class').textContent=state.className+' · Level '+state.level;
+  $('hero-class').textContent=state.race+' '+state.className+' · Level '+state.level;
   $('health-fill').style.width=Math.min(100,state.health/maxHealth()*100)+'%';
   $('stamina-fill').style.width=Math.min(100,state.stamina/maxStamina()*100)+'%';
   $('xp-fill').style.width=Math.min(100,state.xp/xpNeeded()*100)+'%';
@@ -930,6 +985,7 @@ function checkQuests(){
   if(!state.quests.wood&&state.wood>=5){state.quests.wood=true;state.coins+=30;addXP(25);toast('Quest complete: Timber starter · +30 coins');}
   if(!state.quests.stone&&state.stone>=5){state.quests.stone=true;state.coins+=35;addXP(25);toast('Quest complete: Rock collector · +35 coins');}
   if(!state.quests.shell&&state.totalGathered>=10){state.quests.shell=true;state.coins+=50;addXP(35);toast('Quest complete: Island explorer · +50 coins');}
+  if(!state.quests.slimeHunt&&state.slimeKills>=3){state.quests.slimeHunt=true;state.coins+=65;addXP(55);toast('Quest complete: Slime Trouble · +65 coins');}
   renderJournal();
 }
 function addResource(type,amount){
@@ -997,7 +1053,7 @@ const skillInfo=[
 ];
 function renderCharacterSheet(){
   $('sheet-name').textContent=state.appearance.name;
-  $('sheet-class').textContent=state.className+' · A newcomer with a chance to become a legend.';
+  $('sheet-class').textContent=state.race+' · '+state.className+' · '+(raceData[state.race]?.desc||'A newcomer with a chance to become a legend.');
   $('sheet-level').textContent=state.level;
   $('sheet-xp').textContent=state.xp+' / '+xpNeeded();
   $('sheet-points').textContent=state.attributePoints;
@@ -1027,6 +1083,7 @@ function renderJournal(){
     {id:'wood',title:'Timber for the Trail',desc:'Gather 5 pieces of wood from the palms around Sunny Shore.',progress:Math.min(5,state.wood),goal:5,reward:'30 coins + 25 XP'},
     {id:'stone',title:'A Solid Foundation',desc:'Collect 5 stone from the rocky outcrops around the island.',progress:Math.min(5,state.stone),goal:5,reward:'35 coins + 25 XP'},
     {id:'shell',title:'A Curious Collector',desc:'Gather 10 resources of any kind and prove you know the island.',progress:Math.min(10,state.totalGathered),goal:10,reward:'50 coins + 35 XP'},
+    {id:'slimeHunt',title:'Slime Trouble',desc:'Defeat 3 wild slimes threatening the Sunhaven trails.',progress:Math.min(3,state.slimeKills),goal:3,reward:'65 coins + 55 XP'},
     {id:'fisherRepair',title:"Tavi's Boat Repairs",desc:state.quests.fisherRepairAccepted?'Bring Tavi 3 pieces of wood to help repair the old rowboat.':'Speak to Tavi at the coast to hear about a repair job.',progress:state.quests.fisherRepair?3:(state.quests.fisherRepairAccepted?Math.min(3,state.wood):0),goal:3,reward:'45 coins + 35 XP'}
   ];
   const host=$('quest-list');host.innerHTML='';
@@ -1046,6 +1103,7 @@ function renderJournal(){
 $('character-btn').addEventListener('click',()=>{renderCharacterSheet();openOverlay('character-sheet');});
 $('journal-btn').addEventListener('click',()=>{renderJournal();openOverlay('journal');});
 $('class-choice').addEventListener('change',e=>{state.className=e.target.value;state.health=Math.min(maxHealth(),state.health);state.stamina=Math.min(maxStamina(),state.stamina);toast('Path changed to '+state.className);updateHUD();saveGame();renderCharacterSheet();});
+$('ability-btn').addEventListener('click',activateRacialAbility);
 
 $('sell-btn').addEventListener('click',sellResources);
 $('inventory-btn').addEventListener('click',()=>{renderInventory();openOverlay('inventory');});
@@ -1061,12 +1119,15 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.overlay
 document.addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(e.code==='KeyI'&&!e.repeat){renderInventory();$('inventory').classList.toggle('open');}
+  if(e.code==='KeyQ'&&!e.repeat&&state.started)activateRacialAbility();
+  if(e.code==='KeyF'&&!e.repeat&&state.started)basicAttack();
   if(e.code==='KeyC'&&!e.repeat){renderCharacterSheet();$('character-sheet').classList.toggle('open');}
   if(e.code==='KeyJ'&&!e.repeat){renderJournal();$('journal').classList.toggle('open');}
   if(e.code==='Escape'){['inventory','shop','character-sheet','journal','customizer','dialogue'].forEach(closeOverlay);}
   if(e.code==='KeyE'&&!e.repeat&&state.started&&!$('inventory').classList.contains('open')&&!$('shop').classList.contains('open'))interact();
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
+document.addEventListener('mousedown',e=>{if(e.button===0&&state.started&&document.pointerLockElement===renderer.domElement)basicAttack();});
 renderer.domElement.addEventListener('click',()=>{if(state.started&&!document.pointerLockElement&&!$('inventory').classList.contains('open')&&!$('shop').classList.contains('open'))renderer.domElement.requestPointerLock?.();});
 let yaw=0,pitch=.32;
 document.addEventListener('mousemove',e=>{
@@ -1230,7 +1291,8 @@ function movePlayer(dt){
     direction.normalize();
     const sprinting=(keys.ShiftLeft||keys.ShiftRight)&&state.stamina>0;
     const classSpeed=state.className==='Ranger'?.85:0;
-    const speed=(5.2+state.boots*.8+(state.attributes.agility-5)*.12+state.skills.trailblazer*.45+classSpeed)*(sprinting?1.65:1);
+    const racialSpeed=performance.now()<raceMoveUntil?1.45:1;
+    const speed=(5.2+state.boots*.8+(state.attributes.agility-5)*.12+state.skills.trailblazer*.45+classSpeed)*(sprinting?1.65:1)*racialSpeed;
     if(sprinting)state.stamina=Math.max(0,state.stamina-28*dt);else state.stamina=Math.min(maxStamina(),state.stamina+17*dt);
     const dx=direction.x*speed*dt,dz=direction.z*speed*dt;
     const nextX=player.position.x+dx,nextZ=player.position.z+dz;
