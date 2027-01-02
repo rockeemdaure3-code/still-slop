@@ -457,11 +457,12 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91d8df);
 scene.fog = new THREE.Fog(0x91d8df, 48, 105);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 180);
-// Performance-first renderer settings for integrated graphics and lower-end laptops.
-const renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+// Detect entry-level CPUs / memory and automatically use the lightweight render path.
+const lowPowerDevice=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+const renderer = new THREE.WebGLRenderer({antialias:!lowPowerDevice,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?1:1.25));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !lowPowerDevice;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -470,8 +471,8 @@ $('game').appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xc9f5ff, 0x64834a, 2.05));
 const sun = new THREE.DirectionalLight(0xfff2cf, 2.25);
-sun.position.set(-22, 35, -18); sun.castShadow = true;
-sun.shadow.mapSize.set(1024,1024);
+sun.position.set(-22, 35, -18); sun.castShadow = !lowPowerDevice;
+sun.shadow.mapSize.set(lowPowerDevice?512:1024,lowPowerDevice?512:1024);
 sun.shadow.camera.left=-42; sun.shadow.camera.right=42; sun.shadow.camera.top=42; sun.shadow.camera.bottom=-42;
 scene.add(sun);
 const mat = (color, roughness=0.9) => new THREE.MeshStandardMaterial({color,roughness});
@@ -516,7 +517,8 @@ waterMat.onBeforeCompile=(shader)=>{
   waterMat.userData.shader=shader;
 };
 // Lower vertex count keeps shader-driven water inexpensive on integrated GPUs.
-const oceanGeometry=new THREE.PlaneGeometry(220,220,48,48);
+const waterSegments=lowPowerDevice?28:48;
+const oceanGeometry=new THREE.PlaneGeometry(220,220,waterSegments,waterSegments);
 const ocean = new THREE.Mesh(oceanGeometry,waterMat);
 ocean.rotation.x=-Math.PI/2; ocean.position.y=-1.7; ocean.receiveShadow=true; scene.add(ocean);
 const waterRing = new THREE.Mesh(new THREE.RingGeometry(29,38,96),new THREE.MeshBasicMaterial({color:0x6bd7df,transparent:true,opacity:.28,side:THREE.DoubleSide}));
