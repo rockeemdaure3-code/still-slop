@@ -833,7 +833,9 @@ swordTool.position.set(0,-.88,.31);swordTool.rotation.z=-.22;rightArm.add(swordT
 let activeAction=null;
 const actionParticles=[];
 const enemies=[];
-let attackCooldownUntil=0,combatSwingTime=0,raceCooldownUntil=0,damageBoostUntil=0,damageGuardUntil=0,raceMoveUntil=0,fairyFlightUntil=0;
+let attackCooldownUntil=0,heavyCooldownUntil=0,combatSwingTime=0,combatSwingDuration=.34,combatHeavy=false;
+let dodgeCooldownUntil=0,dodgeInvulnerableUntil=0,dodgeVector=new THREE.Vector3();
+let raceCooldownUntil=0,damageBoostUntil=0,damageGuardUntil=0,raceMoveUntil=0,fairyFlightUntil=0;
 player.position.set(0,1.62,11);
 player.rotation.y=Math.PI;
 const startPosition=player.position.clone();
@@ -1164,16 +1166,22 @@ document.addEventListener('keydown',e=>{
   if(e.code==='KeyI'&&!e.repeat){renderInventory();$('inventory').classList.toggle('open');}
   if(e.code==='KeyQ'&&!e.repeat&&state.started)activateRacialAbility();
   if(e.code==='KeyF'&&!e.repeat&&state.started)basicAttack();
-  if(e.code==='KeyQ'&&!e.repeat&&state.started)activateRacialAbility();
-  if(e.code==='KeyF'&&!e.repeat&&state.started)basicAttack();
+  if(e.code==='KeyR'&&!e.repeat&&state.started)heavyAttack();
+  if((e.code==='ControlLeft'||e.code==='ControlRight')&&!e.repeat&&state.started)dodgePlayer();
   if(e.code==='KeyC'&&!e.repeat){renderCharacterSheet();$('character-sheet').classList.toggle('open');}
   if(e.code==='KeyJ'&&!e.repeat){renderJournal();$('journal').classList.toggle('open');}
   if(e.code==='Escape'){['inventory','shop','character-sheet','journal','customizer','dialogue'].forEach(closeOverlay);}
-  if(e.code==='KeyE'&&!e.repeat&&state.started&&!$('inventory').classList.contains('open')&&!$('shop').classList.contains('open'))interact();
+  if(e.code==='KeyE'&&!e.repeat&&state.started&&!document.querySelector('.overlay.open'))interact();
 });
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
-document.addEventListener('mousedown',e=>{if(e.button===0&&state.started&&document.pointerLockElement===renderer.domElement)basicAttack();});
-document.addEventListener('mousedown',e=>{if(e.button===0&&state.started&&document.pointerLockElement===renderer.domElement)basicAttack();});
+document.addEventListener('mousedown',e=>{
+  if(e.button===0&&state.started&&document.pointerLockElement===renderer.domElement)basicAttack();
+  if(e.button===2)keys.MouseRight=true;
+});
+document.addEventListener('mouseup',e=>{if(e.button===2)keys.MouseRight=false;});
+document.addEventListener('contextmenu',e=>{if(state.started)e.preventDefault();});
+window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);});
+
 renderer.domElement.addEventListener('click',()=>{if(state.started&&!document.pointerLockElement&&!$('inventory').classList.contains('open')&&!$('shop').classList.contains('open'))renderer.domElement.requestPointerLock?.();});
 let yaw=0,pitch=.32;
 document.addEventListener('mousemove',e=>{
@@ -1348,6 +1356,8 @@ function movePlayer(dt){
     state.stamina=Math.min(maxStamina(),state.stamina+12*dt);
     return;
   }
+  const blocking=(keys.KeyB||keys.MouseRight)&&state.stamina>0;
+  if(blocking)state.stamina=Math.max(0,state.stamina-11*dt);
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const direction=new THREE.Vector3();
@@ -1379,7 +1389,7 @@ function movePlayer(dt){
   }else{
     leftLeg.rotation.x*=.82;rightLeg.rotation.x*=.82;leftArm.rotation.x*=.82;rightArm.rotation.x*=.82;
   }
-  if(!moving)state.stamina=Math.min(maxStamina(),state.stamina+18*dt);
+  if(!moving&&!blocking)state.stamina=Math.min(maxStamina(),state.stamina+18*dt);
   if(keys.Space&&player.position.y<=1.621&&jumpVelocity<=0)jumpVelocity=7.2;
   jumpVelocity-=19*dt;player.position.y=Math.max(1.62,player.position.y+jumpVelocity*dt);
   if(player.position.y<=1.62){player.position.y=1.62;jumpVelocity=0;}
@@ -1394,27 +1404,79 @@ function updateCamera(){
 function damageEnemy(enemy,amount){
   if(!enemy.active)return;
   enemy.hp=Math.max(0,enemy.hp-amount);
-  spawnActionBurst(new THREE.Vector3(enemy.group.position.x,2.05,enemy.group.position.z),0x8eff9b,7,1.65);
+  const away=new THREE.Vector3(enemy.group.position.x-player.position.x,0,enemy.group.position.z-player.position.z);
+  if(away.lengthSq()>0){away.normalize();enemy.knockback=away.multiplyScalar(combatHeavy?6.8:3.2);}
+  enemy.hitUntil=performance.now()+180;
+  enemy.body.material.emissive.setHex(0x64ff91);
+  spawnActionBurst(new THREE.Vector3(enemy.group.position.x,2.05,enemy.group.position.z),0x8eff9b,combatHeavy?12:7,combatHeavy?2.4:1.65);
   if(enemy.hp<=0){
     enemy.active=false;enemy.group.visible=false;enemy.respawnAt=performance.now()+18000;
-    state.slimeKills=(state.slimeKills||0)+1;state.coins+=12;addXP(22);checkQuests();updateHUD();renderJournal();saveGame();
-    toast('Wild slime defeated · +12 coins · +22 XP');
+    state.slimeKills=(state.slimeKills||0)+1;
+    if(state.quests.slimeHuntAccepted&&!state.quests.slimeHunt)state.slimeHuntKills=Math.min(3,state.slimeHuntKills+1);
+    state.slimeCores++;
+    state.coins+=12;addXP(22);checkQuests();updateHUD();renderInventory();renderJournal();saveGame();
+    toast('Wild slime defeated · +12 coins · +22 XP'+(state.quests.slimeHuntAccepted?' · Slime core recovered':''));
+    if(state.quests.slimeHuntAccepted&&state.slimeHuntKills>=3&&state.slimeCores>=3)toast('Quest objective complete · Return to Mira!');
   }
 }
-function basicAttack(){
-  const now=performance.now();if(now<attackCooldownUntil||activeAction||state.inBoat)return;
-  attackCooldownUntil=now+520;combatSwingTime=.34;swordTool.visible=true;
-  const reach=state.race==='Beastkin'&&state.beastKind!=='Bear'?3.9:3.15;
+function findEnemyInFront(reach,minimumDot=.28){
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).normalize();
   let target=null,best=reach;
-  for(const enemy of enemies){if(!enemy.active)continue;const d=distance2D(player.position,enemy.group.position);if(d<best){best=d;target=enemy;}}
-  if(target){
-    let damage=20+Math.round(state.attributes.strength*1.6);
-    if(now<damageBoostUntil)damage=Math.round(damage*1.65);
-    damageEnemy(target,damage);toast('Sword strike · '+damage+' damage');
-  }else{
-    const origin=player.position.clone();origin.y+=1.9;spawnActionBurst(origin,0xccefff,3,.65);
+  for(const enemy of enemies){
+    if(!enemy.active)continue;
+    const dx=enemy.group.position.x-player.position.x,dz=enemy.group.position.z-player.position.z;
+    const distance=Math.hypot(dx,dz);if(distance>=best||distance<.01)continue;
+    const facing=(forward.x*dx+forward.z*dz)/distance;
+    if(facing>=minimumDot){best=distance;target=enemy;}
   }
+  return target;
 }
+function performMeleeAttack(heavy=false){
+  const now=performance.now();
+  if(state.inBoat||activeAction)return;
+  if(heavy){
+    if(now<heavyCooldownUntil)return;
+    if(state.stamina<22){toast('Not enough stamina for a heavy attack.');return;}
+    state.stamina-=22;heavyCooldownUntil=now+1050;
+  }else{
+    if(now<attackCooldownUntil)return;
+    attackCooldownUntil=now+520;
+  }
+  combatHeavy=heavy;combatSwingDuration=heavy?.56:.34;combatSwingTime=combatSwingDuration;swordTool.visible=true;
+  const reach=heavy?3.85:(state.race==='Beastkin'&&state.beastKind!=='Bear'?3.9:3.15);
+  const target=findEnemyInFront(reach,heavy?.12:.28);
+  if(target){
+    let damage=heavy?31+Math.round(state.attributes.strength*2):16+Math.round(state.attributes.strength*1.3);
+    if(now<damageBoostUntil)damage=Math.round(damage*1.65);
+    damageEnemy(target,damage);toast((heavy?'HEAVY STRIKE':'Sword strike')+' · '+damage+' damage');
+  }else toast(heavy?'Heavy swing missed.':'Swing missed.');
+  updateHUD();
+}
+function basicAttack(){performMeleeAttack(false);}
+function heavyAttack(){performMeleeAttack(true);}
+function dodgePlayer(){
+  const now=performance.now();
+  if(!state.started||state.inBoat||activeAction||now<dodgeCooldownUntil)return;
+  if(state.stamina<20){toast('Not enough stamina to dodge.');return;}
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const dir=new THREE.Vector3();
+  if(keys.KeyW||keys.ArrowUp)dir.add(forward);
+  if(keys.KeyS||keys.ArrowDown)dir.sub(forward);
+  if(keys.KeyD||keys.ArrowRight)dir.add(right);
+  if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
+  if(dir.lengthSq()===0)dir.copy(forward);
+  dir.normalize();
+  const nx=player.position.x+dir.x*3.0,nz=player.position.z+dir.z*3.0;
+  if(Math.hypot(nx,nz)>=25.65||obstacles.some(o=>Math.hypot(nx-o.x,nz-o.z)<o.r+playerRadius)){
+    toast('Dodge blocked by the terrain.');return;
+  }
+  player.position.x=nx;player.position.z=nz;dodgeVector.copy(dir);
+  state.stamina-=20;dodgeCooldownUntil=now+850;dodgeInvulnerableUntil=now+460;
+  avatar.model.rotation.z=.28;spawnActionBurst(player.position.clone().add(new THREE.Vector3(0,1,0)),0x75ddff,8,1.8);
+  updateHUD();toast('Dodge!');
+}
+
 function activateRacialAbility(){
   const now=performance.now();if(!state.started||state.inBoat)return;
   if(now<raceCooldownUntil){toast('Racial skill recharging · '+Math.ceil((raceCooldownUntil-now)/1000)+'s');return;}
@@ -1440,11 +1502,15 @@ function activateRacialAbility(){
 function updateCombatAnimation(dt){
   if(combatSwingTime>0){
     combatSwingTime=Math.max(0,combatSwingTime-dt);
-    const phase=1-combatSwingTime/.34;
-    rightArm.rotation.x=-1.18*Math.sin(phase*Math.PI);
-    rightArm.rotation.z=-.12-.35*Math.sin(phase*Math.PI);
-    swordTool.rotation.z=-.22-.48*Math.sin(phase*Math.PI);
-  }else if(!activeAction){swordTool.visible=true;swordTool.rotation.z=-.22;}
+    const phase=1-combatSwingTime/combatSwingDuration;
+    const power=combatHeavy?1.45:1;
+    rightArm.rotation.x=-1.18*power*Math.sin(phase*Math.PI);
+    rightArm.rotation.z=-.12-.35*power*Math.sin(phase*Math.PI);
+    swordTool.rotation.z=-.22-.48*power*Math.sin(phase*Math.PI);
+  }else if(!activeAction){
+    rightArm.rotation.x*=.78;rightArm.rotation.z*=.78;avatar.model.rotation.z*=.72;
+    swordTool.visible=true;swordTool.rotation.z=-.22;
+  }
 }
 function updateEnemies(dt,now){
   for(const enemy of enemies){
@@ -1454,13 +1520,17 @@ function updateEnemies(dt,now){
     }
     const dx=player.position.x-enemy.group.position.x,dz=player.position.z-enemy.group.position.z,d=Math.hypot(dx,dz);
     enemy.group.position.y=1.45+Math.abs(Math.sin(now*.004+enemy.phase))*.2;
-    enemy.body.scale.y=.78+Math.sin(now*.006+enemy.phase)*.05;
-    if(!state.inBoat&&d<13&&d>1.45){
+    if(enemy.knockback&&enemy.knockback.lengthSq()>.002){enemy.group.position.addScaledVector(enemy.knockback,dt);enemy.knockback.multiplyScalar(.78);}
+    if(enemy.hitUntil&&now>=enemy.hitUntil){enemy.body.material.emissive.setHex(0x000000);enemy.hitUntil=0;}
+    if(enemy.hitUntil>now)enemy.body.scale.set(1.12,.92,1.12);else enemy.body.scale.set(1,.78+Math.sin(now*.006+enemy.phase)*.05,1);
+    if(!state.inBoat&&d<13&&d>1.45&&!(enemy.hitUntil>now)){
       enemy.group.position.x+=dx/d*1.65*dt;enemy.group.position.z+=dz/d*1.65*dt;enemy.group.rotation.y=Math.atan2(dx,dz);
     }
     if(!state.inBoat&&d<1.65&&now>=enemy.nextAttack){
-      const reduction=now<damageGuardUntil?.48:1;
-      state.health=Math.max(0,state.health-9*reduction);enemy.nextAttack=now+1050;updateHUD();toast('Wild slime hit you!');
+      const blocking=(keys.KeyB||keys.MouseRight)&&state.stamina>0;
+      const reduction=now<dodgeInvulnerableUntil?0:blocking?.25:now<damageGuardUntil?.48:1;
+      if(reduction>0)state.health=Math.max(0,state.health-9*reduction);
+      enemy.nextAttack=now+1050;updateHUD();toast(reduction===0?'Perfect dodge!':blocking?'Blocked the slime attack!':'Wild slime hit you!');
       if(state.health<=0){state.health=maxHealth();player.position.copy(startPosition);toast('You were defeated. Restored at Sunhaven village.');}
     }
   }
