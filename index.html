@@ -353,7 +353,7 @@ body{background:#75d4fa}
   <div id="action-status"><div id="action-label">Gathering</div><div class="action-track"><span id="action-progress"></span></div></div>
   <div id="toast"></div>
   <div id="bottom">
-    <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>SPACE</kbd> Jump</div><div class="pill"><kbd>F / LMB</kbd> Attack</div><div class="pill"><kbd>Q</kbd> Race Skill</div><div class="pill"><kbd>E</kbd> Interact</div>
+    <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>SPACE</kbd> Jump</div><div class="pill"><kbd>F / LMB</kbd> Attack</div><div class="pill"><kbd>R</kbd> Heavy</div><div class="pill"><kbd>CTRL</kbd> Dodge</div><div class="pill"><kbd>B / RMB</kbd> Block</div><div class="pill"><kbd>Q</kbd> Skill</div><div class="pill"><kbd>E</kbd> Interact</div>
   </div>
   <div id="actions"><button class="action" id="ability-btn">Race Skill <kbd>Q</kbd></button><button class="action" id="character-btn">Character <kbd>C</kbd></button><button class="action" id="journal-btn">Journal <kbd>J</kbd></button><button class="action" id="inventory-btn">Pack <kbd>I</kbd></button><button class="action" id="shop-btn">Trader</button></div>
 </div>
@@ -879,27 +879,28 @@ const raceData={
   'Celestial':{desc:'A radiant being marked by the heavens. Racial skill: Radiant Pulse — damage nearby foes and restore health.',ability:'Radiant Pulse'}
 };
 const state={
-  race:'Human',beastKind:'Wolf',slimeKills:0,
+  race:'Human',beastKind:'Wolf',slimeKills:0,slimeHuntKills:0,slimeCores:0,
   coins:25,level:1,xp:0,wood:0,stone:0,berries:0,capacity:20,
   health:140,stamina:125,attributePoints:0,skillPoints:0,
   attributes:{strength:5,agility:5,vitality:5,focus:5},
   skills:{forager:0,trailblazer:0,merchant:0},className:'Wayfarer',
   appearance:{name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},
-  axe:0,boots:0,bag:0,totalGathered:0,discovered:{},quests:{wood:false,stone:false,shell:false,fisherRepairAccepted:false,fisherRepair:false},
+  axe:0,boots:0,bag:0,totalGathered:0,discovered:{},quests:{wood:false,stone:false,shell:false,fisherRepairAccepted:false,fisherRepair:false,slimeHuntAccepted:false,slimeHunt:false},
   inventoryOpen:false,shopOpen:false,started:!!window.__isleStartRequested,inBoat:false,boatYaw:0
 };
 const xpNeeded=()=>55+(state.level-1)*35;
 const maxHealth=()=>100+state.attributes.vitality*8+(state.className==='Warden'?25:0)+(state.race==='Orc'?15:0)+(state.race==='Dwarf'?20:0);
 const maxStamina=()=>100+state.attributes.agility*5+(state.className==='Ranger'?15:0)+(state.race==='Beastkin'?12:0);
-const resourceNames={wood:'Wood',stone:'Stone',berries:'Berries'};
+const resourceNames={wood:'Wood',stone:'Stone',berries:'Berries',slimeCores:'Slime Cores'};
 const sellPrices={wood:5,stone:7,berries:4};
 function loadGame(){
   try{const saved=JSON.parse(localStorage.getItem('isle-fortune-save')||'null');if(saved&&typeof saved==='object'){Object.assign(state,saved);state.discovered=saved.discovered||{};state.quests=saved.quests||{wood:false,stone:false,shell:false};}}catch(e){console.warn('Save data could not be loaded',e);}
 }
 function saveGame(){try{localStorage.setItem('isle-fortune-save',JSON.stringify(state));}catch(e){console.warn('Save data could not be saved',e);}}
 loadGame();
-state.quests=Object.assign({wood:false,stone:false,shell:false,fisherRepairAccepted:false,fisherRepair:false,slimeHunt:false},state.quests||{});
+state.quests=Object.assign({wood:false,stone:false,shell:false,fisherRepairAccepted:false,fisherRepair:false,slimeHuntAccepted:false,slimeHunt:false},state.quests||{});
 state.race=raceData[state.race]?state.race:'Human';state.beastKind=state.beastKind||'Wolf';state.slimeKills=Number.isFinite(state.slimeKills)?state.slimeKills:0;
+state.slimeHuntKills=Number.isFinite(state.slimeHuntKills)?state.slimeHuntKills:0;state.slimeCores=Number.isFinite(state.slimeCores)?state.slimeCores:0;
 state.appearance=Object.assign({name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},state.appearance||{});
 state.attributes=Object.assign({strength:5,agility:5,vitality:5,focus:5},state.attributes||{});
 state.skills=Object.assign({forager:0,trailblazer:0,merchant:0},state.skills||{});
@@ -1004,7 +1005,7 @@ function createSlime(x,z,index){
   enemies.push({group,body,spawn:{x,z},hp:48,maxHp:48,active:true,respawnAt:0,nextAttack:performance.now()+1800,phase:index*1.4});
 }
 [[-10,-4],[12,-4],[1,-17],[-19,8]].forEach((p,i)=>createSlime(p[0],p[1],i));
-const countItems=()=>state.wood+state.stone+state.berries;
+const countItems=()=>state.wood+state.stone+state.berries+state.slimeCores;
 function addXP(amount){
   state.xp+=Math.round(amount*(1+Math.max(0,state.attributes.focus-5)*.025));
   while(state.xp>=xpNeeded()){state.xp-=xpNeeded();state.level++;state.coins+=25;state.attributePoints++;state.skillPoints++;state.health=Math.min(maxHealth(),state.health+25);toast('Level up! Level '+state.level+' · +1 attribute · +1 skill point');}
@@ -1026,7 +1027,7 @@ function checkQuests(){
   if(!state.quests.wood&&state.wood>=5){state.quests.wood=true;state.coins+=30;addXP(25);toast('Quest complete: Timber starter · +30 coins');}
   if(!state.quests.stone&&state.stone>=5){state.quests.stone=true;state.coins+=35;addXP(25);toast('Quest complete: Rock collector · +35 coins');}
   if(!state.quests.shell&&state.totalGathered>=10){state.quests.shell=true;state.coins+=50;addXP(35);toast('Quest complete: Island explorer · +50 coins');}
-  if(!state.quests.slimeHunt&&state.slimeKills>=3){state.quests.slimeHunt=true;state.coins+=65;addXP(55);toast('Quest complete: Slime Trouble · +65 coins');}
+  if(state.quests.slimeHuntAccepted&&!state.quests.slimeHunt&&state.slimeHuntKills>=3&&state.slimeCores>=3)toast('Slime Trouble complete · Return to Mira to claim your reward.');
   renderJournal();
 }
 function addResource(type,amount){
@@ -1039,9 +1040,10 @@ function openOverlay(id){$(id).classList.add('open');}
 function closeOverlay(id){$(id).classList.remove('open');}
 function renderInventory(){
   const list=$('inventory-list');list.innerHTML='';
-  ['wood','stone','berries'].forEach(type=>{
+  ['wood','stone','berries','slimeCores'].forEach(type=>{
     const row=document.createElement('div');row.className='item-row';
-    const left=document.createElement('div');left.innerHTML='<div class="item-name">'+resourceNames[type]+'</div><div class="item-sub">Sell price: '+sellPrices[type]+' coins each</div>';
+    const sub=type==='slimeCores'?'Quest material · dropped by wild slimes':'Sell price: '+sellPrices[type]+' coins each';
+    const left=document.createElement('div');left.innerHTML='<div class="item-name">'+resourceNames[type]+'</div><div class="item-sub">'+sub+'</div>';
     const right=document.createElement('div');right.className='item-count';right.textContent=state[type];
     row.append(left,right);list.appendChild(row);
   });
@@ -1124,7 +1126,7 @@ function renderJournal(){
     {id:'wood',title:'Timber for the Trail',desc:'Gather 5 pieces of wood from the palms around Sunny Shore.',progress:Math.min(5,state.wood),goal:5,reward:'30 coins + 25 XP'},
     {id:'stone',title:'A Solid Foundation',desc:'Collect 5 stone from the rocky outcrops around the island.',progress:Math.min(5,state.stone),goal:5,reward:'35 coins + 25 XP'},
     {id:'shell',title:'A Curious Collector',desc:'Gather 10 resources of any kind and prove you know the island.',progress:Math.min(10,state.totalGathered),goal:10,reward:'50 coins + 35 XP'},
-    {id:'slimeHunt',title:'Slime Trouble',desc:'Defeat 3 wild slimes threatening the Sunhaven trails.',progress:Math.min(3,state.slimeKills),goal:3,reward:'65 coins + 55 XP'},
+    {id:'slimeHunt',title:'Slime Trouble',desc:state.quests.slimeHuntAccepted?'Defeat 3 wild slimes and bring their cores back to Mira.':'Speak to Mira to accept this combat quest.',progress:state.quests.slimeHuntAccepted?Math.min(3,state.slimeHuntKills):0,goal:3,reward:'100 coins + 90 XP'},
     {id:'fisherRepair',title:"Tavi's Boat Repairs",desc:state.quests.fisherRepairAccepted?'Bring Tavi 3 pieces of wood to help repair the old rowboat.':'Speak to Tavi at the coast to hear about a repair job.',progress:state.quests.fisherRepair?3:(state.quests.fisherRepairAccepted?Math.min(3,state.wood):0),goal:3,reward:'45 coins + 35 XP'}
   ];
   const host=$('quest-list');host.innerHTML='';
@@ -1249,6 +1251,25 @@ function openNpcDialogue(npcId){
   }else if(npcId==='tavi'){
     say('The tide has been rough lately. My old rowboat needs a little repair before I can take it farther along the coast.');
     add('Tell me about the coast',()=>say('The dock is south of here. The rowboat lets you travel beyond the island edge for a short coastal ride. Press E near the dock to leave it.'));
+    if(state.quests.slimeHunt){
+      say('Sunhaven is safer thanks to you. The villagers have been talking about your victory.');
+      add('Ask about another adventure',()=>say('Keep your blade ready. The islands beyond the cove hide far worse than slimes.'));
+    }else if(state.quests.slimeHuntAccepted){
+      say('The slimes are still troubling the paths. Bring me three slime cores so I can ward the village trail. You have defeated '+state.slimeHuntKills+'/3 and collected '+state.slimeCores+' cores.');
+      if(state.slimeHuntKills>=3&&state.slimeCores>=3){
+        add('Turn in 3 slime cores',()=>{
+          state.slimeCores-=3;state.quests.slimeHunt=true;state.quests.slimeHuntAccepted=false;
+          state.coins+=100;addXP(90);updateHUD();renderInventory();renderJournal();saveGame();
+          say('Excellent work! These cores will protect the village path. Take 100 coins and 90 experience. Sunhaven owes you one.');
+        });
+      }else add('Check my progress',()=>say('Defeat wild slimes along the inland paths. You need three cores. Progress: '+state.slimeHuntKills+'/3 defeats, '+state.slimeCores+'/3 cores.'));
+    }else{
+      add('Accept: Slime Trouble',()=>{
+        state.quests.slimeHuntAccepted=true;state.slimeHuntKills=0;saveGame();renderJournal();
+        say('Thank you, adventurer. Three slimes have been spotted near the inland trail. Defeat them and bring me their cores.');
+      });
+      add('Tell me about the races',()=>say('Sunhaven welcomes folk of every origin. Your race shapes your gifts, but your choices shape your legend.'));
+    }
     if(state.quests.fisherRepair){
       add('Ask about the repair',()=>say('You did it! The boat is holding together again. Thanks for helping me out.'));
     }else if(state.quests.fisherRepairAccepted&&state.wood>=3){
