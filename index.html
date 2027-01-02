@@ -1238,38 +1238,39 @@ function openNpcDialogue(npcId){
   };
   const leave=()=>closeOverlay('dialogue');
   if(npcId==='mira'){
-    say('Welcome, traveller. I help newcomers find their way around the island. What would you like to know?');
-    add('Tell me about the island',()=>say('Sunny Shore is a good place to begin. Palms provide wood, rocky paths provide stone, and the northern cove hides little treasures.'));
-    add('Show me the starter jobs',()=>{leave();renderJournal();openOverlay('journal');});
-    add('How do I gather materials?',()=>say('Walk close to a tree or rock and press E. Chopping and mining take a few moments. Keep an eye on your backpack capacity.'));
-    add('Advice for exploring',()=>say('Follow the wooden signs to Jungle Grove, Stone Ridge and North Cove. Discovering a region earns a small reward.'));
-  }else if(npcId==='calder'){
-    say('Calder, at your service. I trade in supplies and practical upgrades. What can I help with?');
-    add('Show me your upgrades',()=>{leave();renderShop();openOverlay('shop');});
-    add('What should I sell?',()=>say('Wood, stone and berries all have value. Stone sells for the most. Sell supplies when your backpack gets crowded.'));
-    add('How do I earn more coins?',()=>say('Explore every region, gather what you can carry and complete the islanders\' requests. Better tools make each trip more rewarding.'));
-  }else if(npcId==='tavi'){
-    say('The tide has been rough lately. My old rowboat needs a little repair before I can take it farther along the coast.');
-    add('Tell me about the coast',()=>say('The dock is south of here. The rowboat lets you travel beyond the island edge for a short coastal ride. Press E near the dock to leave it.'));
     if(state.quests.slimeHunt){
       say('Sunhaven is safer thanks to you. The villagers have been talking about your victory.');
-      add('Ask about another adventure',()=>say('Keep your blade ready. The islands beyond the cove hide far worse than slimes.'));
+      add('Tell me about the islands',()=>say('The sea is full of places that do not appear on ordinary maps. Follow the coast and keep asking travellers what they have seen.'));
     }else if(state.quests.slimeHuntAccepted){
-      say('The slimes are still troubling the paths. Bring me three slime cores so I can ward the village trail. You have defeated '+state.slimeHuntKills+'/3 and collected '+state.slimeCores+' cores.');
+      say('The slimes are troubling the inland trail. Bring me three slime cores. Progress: '+state.slimeHuntKills+'/3 defeats and '+state.slimeCores+'/3 cores.');
       if(state.slimeHuntKills>=3&&state.slimeCores>=3){
         add('Turn in 3 slime cores',()=>{
           state.slimeCores-=3;state.quests.slimeHunt=true;state.quests.slimeHuntAccepted=false;
           state.coins+=100;addXP(90);updateHUD();renderInventory();renderJournal();saveGame();
           say('Excellent work! These cores will protect the village path. Take 100 coins and 90 experience. Sunhaven owes you one.');
+          host.innerHTML='';add('You are welcome',leave);
         });
-      }else add('Check my progress',()=>say('Defeat wild slimes along the inland paths. You need three cores. Progress: '+state.slimeHuntKills+'/3 defeats, '+state.slimeCores+'/3 cores.'));
+      }else add('Check my progress',()=>say('Defeat wild slimes along the inland paths. You need three cores. You have '+state.slimeHuntKills+'/3 defeats and '+state.slimeCores+'/3 cores.'));
+      add('I will return',leave);
     }else{
+      say('Welcome, traveller. I am Mira, Sunhaven’s pathfinder. The inland trails have become unsafe. Will you help?');
       add('Accept: Slime Trouble',()=>{
         state.quests.slimeHuntAccepted=true;state.slimeHuntKills=0;saveGame();renderJournal();
-        say('Thank you, adventurer. Three slimes have been spotted near the inland trail. Defeat them and bring me their cores.');
+        say('Thank you, adventurer. Three wild slimes have been spotted near the inland trail. Defeat them and bring me their cores.');
+        host.innerHTML='';add('I will handle it',leave);
       });
-      add('Tell me about the races',()=>say('Sunhaven welcomes folk of every origin. Your race shapes your gifts, but your choices shape your legend.'));
+      add('Tell me about the island',()=>say('Sunhaven is only the beginning. Explore the beaches, find the village paths and speak with the people who live here.'));
+      add('Show me the quest journal',()=>{leave();renderJournal();openOverlay('journal');});
     }
+    add('How do I fight?',()=>say('Use F or left mouse to slash, R for a heavy attack, Ctrl to dodge and hold B or right mouse to block. Q uses your race skill.'));
+  }else if(npcId==='calder'){
+    say('Calder, at your service. I trade in supplies and practical upgrades. What can I help with?');
+    add('Show me your upgrades',()=>{leave();renderShop();openOverlay('shop');});
+    add('What should I sell?',()=>say('Wood, stone and berries all have value. Slime cores are useful quest materials, so I will not buy those.'));
+    add('How do I earn more coins?',()=>say('Explore, finish quests, discover places and defeat creatures. You do not need to spend all day gathering materials.'));
+  }else if(npcId==='tavi'){
+    say('The tide has been rough lately. My old rowboat needs a little repair before I can take it farther along the coast.');
+    add('Tell me about the coast',()=>say('The dock is south of here. The rowboat lets you travel beyond the island edge for a short coastal ride. Press E near the dock to leave it.'));
     if(state.quests.fisherRepair){
       add('Ask about the repair',()=>say('You did it! The boat is holding together again. Thanks for helping me out.'));
     }else if(state.quests.fisherRepairAccepted&&state.wood>=3){
@@ -1284,9 +1285,6 @@ function openNpcDialogue(npcId){
       add('I can help repair the boat',()=>{
         state.quests.fisherRepairAccepted=true;saveGame();renderJournal();
         say('Much appreciated! Bring me 3 pieces of wood. I will be right here by the shore.');
-        host.innerHTML='';
-        add('How do I get wood?',()=>say('Find a palm and press E when the gather prompt appears.'));
-        add('I will be back',leave);
       });
     }
     add('Ask about fishing',()=>say('I fish around the shallows at sunrise. Some days the water is calm; some days it is full of surprises.'));
