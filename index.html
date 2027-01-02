@@ -281,8 +281,12 @@ button:disabled{filter:grayscale(.65);opacity:.35}
   touch-action:manipulation;
 }
 #actions{z-index:25}
-.overlay{z-index:40}
-#start{z-index:50}
+/* The character creator must render ABOVE the title screen it is opened from. */
+.overlay{z-index:2147482000!important;pointer-events:auto!important}
+#start{z-index:2147481000!important;pointer-events:auto!important}
+#start .start-card,#start button{position:relative;z-index:2;pointer-events:auto!important}
+#start button{touch-action:manipulation;cursor:pointer}
+
 button{ -webkit-tap-highlight-color:transparent; }
 button:active,.action:active{transform:translateY(1px);filter:brightness(1.2)}
 
@@ -714,7 +718,7 @@ const state={
   skills:{forager:0,trailblazer:0,merchant:0},className:'Wayfarer',
   appearance:{name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},
   axe:0,boots:0,bag:0,totalGathered:0,discovered:{},quests:{wood:false,stone:false,shell:false},
-  inventoryOpen:false,shopOpen:false,started:false,inBoat:false,boatYaw:0
+  inventoryOpen:false,shopOpen:false,started:!!window.__isleStartRequested,inBoat:false,boatYaw:0
 };
 const xpNeeded=()=>55+(state.level-1)*35;
 const maxHealth=()=>100+state.attributes.vitality*8+(state.className==='Warden'?25:0);
@@ -1264,6 +1268,8 @@ let lastAreaUpdate=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04),now=performance.now();
+  // Also honor a start click received by the standalone HTML handler.
+  if(window.__isleStartRequested)state.started=true;
   if(state.started){
     movePlayer(dt);
     if(gatherLock>0)gatherLock-=dt;
@@ -1287,6 +1293,29 @@ window.addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
 });
 updateHUD();renderInventory();renderShop();
+</script>
+<script>
+/* Title-screen controls are deliberately independent of the Three.js module.
+   This keeps the two entry buttons responsive even if module startup fails. */
+(()=>{
+  const play=document.getElementById('play-btn');
+  const customize=document.getElementById('customize-btn');
+  const start=document.getElementById('start');
+  const creator=document.getElementById('customizer');
+  if(play){
+    play.addEventListener('click',()=>{
+      window.__isleStartRequested=true;
+      if(start)start.style.display='none';
+      document.dispatchEvent(new Event('isle-start-requested'));
+    },true);
+  }
+  if(customize){
+    customize.addEventListener('click',()=>{
+      if(creator)creator.classList.add('open');
+      document.dispatchEvent(new Event('isle-customizer-requested'));
+    },true);
+  }
+})();
 </script>
 </body>
 </html>
