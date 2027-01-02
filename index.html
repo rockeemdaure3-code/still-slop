@@ -364,7 +364,7 @@ body{background:#75d4fa}
     <p>Choose your race, become an adventurer, defend Sunhaven and uncover the magic hidden beyond its golden shores.</p>
     <button id="play-btn" type="button" onclick="window.__isleStartRequested=true;if(window.__isleBootReady)document.getElementById('start').style.display='none'" style="font-size:15px;padding:13px 25px">BEGIN ADVENTURE</button><br><button id="customize-btn" type="button" onclick="document.getElementById('customizer').classList.add('open')">CUSTOMIZE CHARACTER</button>
     <div class="hint">WASD to move · Mouse to look · E to interact · C character · J journal · I inventory<br>Click the world to capture your mouse. Press ESC to release it.</div>
-    <div class="build-stamp">BUILD // MAIN · INTERACTION REWORK</div>
+    <div class="build-stamp">BUILD // REBIRTH RPG · RACES + COMBAT FOUNDATION</div>
     <div id="boot-error" class="boot-error" role="alert" hidden></div>
   </div>
 </div>
@@ -693,6 +693,34 @@ makeSign(0,22,'TRADER COVE');
 makeSign(-15,-17,'JUNGLE GROVE');
 makeSign(17,-16,'STONE RIDGE');
 makeSign(0,-23,'NORTH COVE');
+// Sunhaven village: two colourful cottages frame a small welcoming plaza.
+function makeCottage(x,z,wallColor,roofColor){
+  const house=new THREE.Group();house.position.set(x,1.42,z);scene.add(house);
+  addMesh(house,new THREE.BoxGeometry(4.6,2.75,3.9),mat(wallColor),0,1.38,0);
+  const roof=addMesh(house,new THREE.ConeGeometry(3.45,2.05,4),mat(roofColor),0,3.72,0,1,1.15,1);
+  roof.rotation.y=Math.PI/4;
+  addMesh(house,new THREE.BoxGeometry(.95,1.75,.12),mat(0x75452f),0,.87,1.98);
+  for(const side of [-1,1]){
+    addMesh(house,new THREE.BoxGeometry(.65,.72,.12),mat(0x8fe5ee,.35),side*1.25,1.65,1.99);
+    addMesh(house,new THREE.BoxGeometry(.82,.13,.16),mat(0xf4dc9a),side*1.25,2.06,2.02);
+  }
+  addMesh(house,new THREE.BoxGeometry(1.2,.17,.18),mat(0x704832),0,1.82,2.07);
+  obstacles.push({x,z,r:2.5});
+}
+makeCottage(-14,18,0xf1cf94,0x36a7a0);
+makeCottage(14,17,0xf3b987,0x6d8edb);
+// Crystal clusters mark the beginning of Sunhaven's magical history.
+function makeCrystal(x,z,color,scale=1){
+  const g=new THREE.Group();g.position.set(x,1.42,z);scene.add(g);
+  const crystalMat=new THREE.MeshStandardMaterial({color,roughness:.28,metalness:.12,emissive:color,emissiveIntensity:.24});
+  for(let i=0;i<3;i++){
+    const crystal=addMesh(g,new THREE.OctahedronGeometry(.58+(i===1?.28:0),0),crystalMat,(i-1)*.42,.72+(i%2)*.25,0,.62,1.7+(i%2)*.35,.62);
+    crystal.rotation.z=(i-1)*.16;
+  }
+  g.scale.setScalar(scale);
+}
+makeCrystal(-5,-7,0xc27bfa,1.0);makeCrystal(7,-13,0x5bd9ee,.85);makeCrystal(18,5,0xf0a6d3,.78);
+
 
 // Human character rig: distinct silhouette, layered clothing, face, hair and articulated limbs.
 const player=new THREE.Group();scene.add(player);
@@ -949,8 +977,8 @@ function refreshPreview(){
   $('preview-pants').style.setProperty('--pants',$('pants-color').value);
 }
 ['skin-choice','hair-style','hair-color','shirt-color','pants-color'].forEach(id=>$(id).addEventListener('input',refreshPreview));
-$('race-choice').addEventListener('change',()=>{state.race=$('race-choice').value;updateRaceDescription();applyRaceVisuals();saveGame();});
-$('beast-kind-choice').addEventListener('change',()=>{state.beastKind=$('beast-kind-choice').value;applyRaceVisuals();saveGame();});
+$('race-choice').addEventListener('change',()=>{state.race=$('race-choice').value;updateRaceDescription();applyRaceVisuals();refreshPreview();saveGame();});
+$('beast-kind-choice').addEventListener('change',()=>{state.beastKind=$('beast-kind-choice').value;applyRaceVisuals();refreshPreview();saveGame();});
 $('randomize-avatar').addEventListener('click',()=>{
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   $('skin-choice').value=pick(['#f2c6a0','#d99b72','#a96845','#70432f','#f0d5bd']);
@@ -1116,7 +1144,6 @@ $('character-btn').addEventListener('click',()=>{renderCharacterSheet();openOver
 $('journal-btn').addEventListener('click',()=>{renderJournal();openOverlay('journal');});
 $('class-choice').addEventListener('change',e=>{state.className=e.target.value;state.health=Math.min(maxHealth(),state.health);state.stamina=Math.min(maxStamina(),state.stamina);toast('Path changed to '+state.className);updateHUD();saveGame();renderCharacterSheet();});
 $('ability-btn').addEventListener('click',activateRacialAbility);
-$('ability-btn').addEventListener('click',activateRacialAbility);
 
 $('sell-btn').addEventListener('click',sellResources);
 $('inventory-btn').addEventListener('click',()=>{renderInventory();openOverlay('inventory');});
@@ -1278,7 +1305,12 @@ function updatePrompt(){
   const p=$('prompt');
   if(activeAction){p.style.opacity='0';return;}
   const t=getNearest();
-  if(!state.started||!t){p.style.opacity='0';return;}
+  if(!state.started){p.style.opacity='0';return;}
+  if(!t){
+    const threat=enemies.filter(e=>e.active).map(e=>({e,d:distance2D(player.position,e.group.position)})).sort((a,b)=>a.d-b.d)[0];
+    if(threat&&threat.d<7){p.textContent='WILD SLIME · [F / LEFT CLICK] ATTACK';p.style.opacity='1';return;}
+    p.style.opacity='0';return;
+  }
   if(state.inBoat){p.textContent='[E] Leave boat near dock · WASD to row';p.style.opacity='1';return;}
   p.textContent=t.special==='shop'?'[E] Open the trader stall':t.special==='npc'?'[E] Talk to '+t.label:t.special==='dock'?'A peaceful place by the sea':t.special==='boat'?'[E] Board rowboat':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
   p.style.opacity='1';
@@ -1624,6 +1656,8 @@ function animate(){
     updateObjects(now,dt);
     updateEnemies(dt,now);
     updateCombatAnimation(dt);
+    if(state.race==='Fairy'&&now<fairyFlightUntil)avatar.model.position.y=Math.sin(now*.007)*.12+.1;
+    else if(!activeAction)avatar.model.position.y=0;
     updateActionAnimation(dt,now);
     if(now-lastAreaUpdate>600){updateArea();lastAreaUpdate=now;}
     updatePrompt();updateCamera();
