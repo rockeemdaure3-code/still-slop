@@ -832,7 +832,7 @@ addMesh(swordTool,new THREE.ConeGeometry(.085,.22,4),toolMetal,0,1.18,0);
 swordTool.position.set(0,-.88,.31);swordTool.rotation.z=-.22;rightArm.add(swordTool);
 let activeAction=null;
 const actionParticles=[];
-const enemies=[];
+const enemies=[],corePickups=[];
 let attackCooldownUntil=0,heavyCooldownUntil=0,combatSwingTime=0,combatSwingDuration=.34,combatHeavy=false;
 let dodgeCooldownUntil=0,dodgeInvulnerableUntil=0,dodgeVector=new THREE.Vector3();
 let raceCooldownUntil=0,damageBoostUntil=0,damageGuardUntil=0,raceMoveUntil=0,fairyFlightUntil=0;
@@ -1004,7 +1004,12 @@ function createSlime(x,z,index){
     addMesh(group,new THREE.SphereGeometry(.05,8,6),eyeDark,side*.25,.55,.635,1,1,.45);
   }
   addMesh(group,new THREE.SphereGeometry(.12,8,6),mat(0xffffff,.25),-.25,.82,.35,.75,.48,.25);
-  enemies.push({group,body,spawn:{x,z},hp:48,maxHp:48,active:true,respawnAt:0,nextAttack:performance.now()+1800,phase:index*1.4});
+  const hpBar=new THREE.Group();hpBar.position.set(0,1.55,0);group.add(hpBar);
+  const hpBack=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.12),new THREE.MeshBasicMaterial({color:0x17313b,transparent:true,opacity:.88,depthWrite:false}));
+  hpBack.position.z=-.012;hpBar.add(hpBack);
+  const hpFill=new THREE.Mesh(new THREE.PlaneGeometry(.96,.065),new THREE.MeshBasicMaterial({color:0x77f28e,depthWrite:false}));
+  hpFill.position.set(0,0,.006);hpBar.add(hpFill);hpBar.visible=false;
+  enemies.push({group,body,hpBar,hpFill,spawn:{x,z},hp:48,maxHp:48,active:true,respawnAt:0,nextAttack:performance.now()+1800,phase:index*1.4});
 }
 [[-10,-4],[12,-4],[1,-17],[-19,8]].forEach((p,i)=>createSlime(p[0],p[1],i));
 const countItems=()=>state.wood+state.stone+state.berries+state.slimeCores;
@@ -1401,6 +1406,28 @@ function updateCamera(){
   camera.position.copy(focus).add(offset);camera.position.y+=state.inBoat?3.2:1.6;
   cameraTarget.set(focus.x,focus.y+(state.inBoat?.5:1.75),focus.z);camera.lookAt(cameraTarget);
 }
+function spawnSlimeCoreDrop(position){
+  const group=new THREE.Group();group.position.set(position.x,1.58,position.z);scene.add(group);
+  const coreMat=new THREE.MeshStandardMaterial({color:0x8ff3bf,roughness:.24,metalness:.15,emissive:0x35c78b,emissiveIntensity:.8});
+  const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.25,1),coreMat);orb.castShadow=false;group.add(orb);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(.34,.025,6,18),new THREE.MeshBasicMaterial({color:0x91ffd0,transparent:true,opacity:.72}));
+  halo.rotation.x=Math.PI/2;group.add(halo);
+  corePickups.push({group,position:new THREE.Vector3(position.x,0,position.z),active:true,phase:Math.random()*6});
+}
+function updateCoreDrops(now,dt){
+  for(const drop of corePickups){
+    if(!drop.active)continue;
+    drop.group.rotation.y+=dt*1.4;
+    drop.group.position.y=1.58+Math.sin(now*.003+drop.phase)*.16;
+    drop.group.children[1].rotation.z+=dt*.8;
+    if(distance2D(player.position,drop.position)<1.55){
+      drop.active=false;drop.group.visible=false;state.slimeCores++;
+      addXP(5);updateHUD();renderInventory();renderJournal();saveGame();
+      spawnActionBurst(new THREE.Vector3(drop.position.x,1.8,drop.position.z),0x8fffc7,8,1.25);
+      toast('Slime Core collected · '+state.slimeCores+' in your pack');
+    }
+  }
+}
 function damageEnemy(enemy,amount){
   if(!enemy.active)return;
   enemy.hp=Math.max(0,enemy.hp-amount);
@@ -1413,10 +1440,10 @@ function damageEnemy(enemy,amount){
     enemy.active=false;enemy.group.visible=false;enemy.respawnAt=performance.now()+18000;
     state.slimeKills=(state.slimeKills||0)+1;
     if(state.quests.slimeHuntAccepted&&!state.quests.slimeHunt)state.slimeHuntKills=Math.min(3,state.slimeHuntKills+1);
-    state.slimeCores++;
-    state.coins+=12;addXP(22);checkQuests();updateHUD();renderInventory();renderJournal();saveGame();
-    toast('Wild slime defeated · +12 coins · +22 XP'+(state.quests.slimeHuntAccepted?' · Slime core recovered':''));
-    if(state.quests.slimeHuntAccepted&&state.slimeHuntKills>=3&&state.slimeCores>=3)toast('Quest objective complete · Return to Mira!');
+    spawnSlimeCoreDrop(enemy.group.position);
+    state.coins+=12;addXP(22);checkQuests();updateHUD();renderJournal();saveGame();
+    toast('Wild slime defeated · +12 coins · +22 XP · Core dropped!');
+    if(state.quests.slimeHuntAccepted&&state.slimeHuntKills>=3)toast('Three slimes defeated · Collect their cores and return to Mira!');
   }
 }
 function findEnemyInFront(reach,minimumDot=.28){
@@ -1515,7 +1542,7 @@ function updateCombatAnimation(dt){
 function updateEnemies(dt,now){
   for(const enemy of enemies){
     if(!enemy.active){
-      if(now>=enemy.respawnAt){enemy.active=true;enemy.hp=enemy.maxHp;enemy.group.visible=true;enemy.group.position.set(enemy.spawn.x,1.45,enemy.spawn.z);enemy.nextAttack=now+1800;}
+      if(now>=enemy.respawnAt){enemy.active=true;enemy.hp=enemy.maxHp;enemy.group.visible=true;enemy.group.position.set(enemy.spawn.x,1.45,enemy.spawn.z);enemy.nextAttack=now+1800;enemy.knockback=null;enemy.hitUntil=0;enemy.hpBar.visible=false;}
       continue;
     }
     const dx=player.position.x-enemy.group.position.x,dz=player.position.z-enemy.group.position.z,d=Math.hypot(dx,dz);
@@ -1523,6 +1550,10 @@ function updateEnemies(dt,now){
     if(enemy.knockback&&enemy.knockback.lengthSq()>.002){enemy.group.position.addScaledVector(enemy.knockback,dt);enemy.knockback.multiplyScalar(.78);}
     if(enemy.hitUntil&&now>=enemy.hitUntil){enemy.body.material.emissive.setHex(0x000000);enemy.hitUntil=0;}
     if(enemy.hitUntil>now)enemy.body.scale.set(1.12,.92,1.12);else enemy.body.scale.set(1,.78+Math.sin(now*.006+enemy.phase)*.05,1);
+    enemy.hpBar.visible=enemy.hp<enemy.maxHp&&d<10;
+    enemy.hpFill.scale.x=Math.max(.015,enemy.hp/enemy.maxHp);
+    enemy.hpFill.position.x=-.48*(1-enemy.hp/enemy.maxHp);
+    enemy.hpBar.quaternion.copy(camera.quaternion);
     if(!state.inBoat&&d<13&&d>1.45&&!(enemy.hitUntil>now)){
       enemy.group.position.x+=dx/d*1.65*dt;enemy.group.position.z+=dz/d*1.65*dt;enemy.group.rotation.y=Math.atan2(dx,dz);
     }
@@ -1536,6 +1567,7 @@ function updateEnemies(dt,now){
   }
 }
 function updateObjects(now,dt){
+  updateCoreDrops(now,dt);
   nodes.forEach(n=>{
     if(!n.active&&now>n.respawnAt){
       n.active=true;n.working=false;n.group.visible=true;
