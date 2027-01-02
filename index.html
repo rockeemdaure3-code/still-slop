@@ -353,7 +353,7 @@ body{background:#75d4fa}
   <div id="action-status"><div id="action-label">Gathering</div><div class="action-track"><span id="action-progress"></span></div></div>
   <div id="toast"></div>
   <div id="bottom">
-    <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>Mouse</kbd> Look</div><div class="pill"><kbd>F / LMB</kbd> Attack</div><div class="pill"><kbd>Q</kbd> Race Skill</div><div class="pill"><kbd>E</kbd> Interact</div>
+    <div class="pill"><kbd>WASD</kbd> Move</div><div class="pill"><kbd>SPACE</kbd> Jump</div><div class="pill"><kbd>F / LMB</kbd> Attack</div><div class="pill"><kbd>Q</kbd> Race Skill</div><div class="pill"><kbd>E</kbd> Interact</div>
   </div>
   <div id="actions"><button class="action" id="ability-btn">Race Skill <kbd>Q</kbd></button><button class="action" id="character-btn">Character <kbd>C</kbd></button><button class="action" id="journal-btn">Journal <kbd>J</kbd></button><button class="action" id="inventory-btn">Pack <kbd>I</kbd></button><button class="action" id="shop-btn">Trader</button></div>
 </div>
@@ -977,7 +977,7 @@ function refreshPreview(){
   $('preview-pants').style.setProperty('--pants',$('pants-color').value);
 }
 ['skin-choice','hair-style','hair-color','shirt-color','pants-color'].forEach(id=>$(id).addEventListener('input',refreshPreview));
-$('race-choice').addEventListener('change',()=>{state.race=$('race-choice').value;updateRaceDescription();applyRaceVisuals();refreshPreview();saveGame();});
+$('race-choice').addEventListener('change',()=>{state.race=$('race-choice').value;updateRaceDescription();applyRaceVisuals();refreshPreview();state.health=Math.min(state.health,maxHealth());state.stamina=Math.min(state.stamina,maxStamina());updateHUD();saveGame();});
 $('beast-kind-choice').addEventListener('change',()=>{state.beastKind=$('beast-kind-choice').value;applyRaceVisuals();refreshPreview();saveGame();});
 $('randomize-avatar').addEventListener('click',()=>{
   const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -1177,6 +1177,7 @@ document.addEventListener('mousemove',e=>{
   if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0026;pitch=Math.max(.12,Math.min(.68,pitch+e.movementY*.0018));}
 });
 const keys={};
+let jumpVelocity=0;
 const clock=new THREE.Clock();
 let walkTime=0,gatherLock=0;
 const playerRadius=.48;
@@ -1359,6 +1360,9 @@ function movePlayer(dt){
     leftLeg.rotation.x*=.82;rightLeg.rotation.x*=.82;leftArm.rotation.x*=.82;rightArm.rotation.x*=.82;
   }
   if(!moving)state.stamina=Math.min(maxStamina(),state.stamina+18*dt);
+  if(keys.Space&&player.position.y<=1.621&&jumpVelocity<=0)jumpVelocity=7.2;
+  jumpVelocity-=19*dt;player.position.y=Math.max(1.62,player.position.y+jumpVelocity*dt);
+  if(player.position.y<=1.62){player.position.y=1.62;jumpVelocity=0;}
 }
 const cameraTarget=new THREE.Vector3();
 function updateCamera(){
@@ -1667,7 +1671,7 @@ function animate(){
   updateActionParticles(dt);
   const t=now*.00025;
   if(waterMat.userData.shader)waterMat.userData.shader.uniforms.uOceanTime.value=now*.001;
-  ocean.material.color.setHSL(.56,.72,.39+Math.sin(t)*.012);
+  ocean.material.color.setHSL(.53,.78,.5+Math.sin(t)*.012);
   waterRing.rotation.z=Math.sin(now*.00022)*.035;
   waterRing.material.opacity=.19+Math.sin(now*.0012)*.045;
   renderer.render(scene,camera);
