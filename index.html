@@ -512,6 +512,15 @@ for(let i=0;i<13;i++){
 const dock=new THREE.Group();dock.position.set(4,1.48,24);scene.add(dock);
 for(let i=0;i<7;i++) addMesh(dock,new THREE.BoxGeometry(1.25,.18,5.2),woodMat,(i-3)*1.3,0,1,1,1,1);
 for(let i=0;i<4;i++){addMesh(dock,new THREE.CylinderGeometry(.13,.16,2.2,8),trunkMat,(i%2?1:-1)*4,-.8,2.5);}
+// Rowboat: board at the dock, steer across the surrounding water, and return to shore.
+const boat=new THREE.Group();scene.add(boat);boat.position.set(8,-1.02,27);boat.rotation.y=-.18;
+const boatHullMat=mat(0x895333),boatTrimMat=mat(0xe9bd70),boatSeatMat=mat(0x593a2b);
+addMesh(boat,new THREE.CapsuleGeometry(.82,3.1,5,10),boatHullMat,0,0,0,1,.48,1.18).rotation.z=Math.PI/2;
+addMesh(boat,new THREE.BoxGeometry(1.35,.16,3.9),boatTrimMat,0,.22,0);
+for(const z of [-1.05,.15,1.25])addMesh(boat,new THREE.BoxGeometry(1.15,.16,.2),boatSeatMat,0,.36,z);
+for(const side of [-1,1]){const oar=addMesh(boat,new THREE.CylinderGeometry(.045,.055,2.35,7),woodMat,side*1.0,.15,.1);oar.rotation.z=side*.42;addMesh(boat,new THREE.BoxGeometry(.22,.07,.62),boatTrimMat,side*1.55,.14,-.88);}
+const boatMast=addMesh(boat,new THREE.CylinderGeometry(.035,.045,1.5,6),trunkMat,0,.95,-1.45);
+addMesh(boat,new THREE.BoxGeometry(.58,.34,.04),mat(0x3eaa87),.28,1.42,-1.45);
 const shopGroup=new THREE.Group();shopGroup.position.set(-5,1.43,20);scene.add(shopGroup);
 addMesh(shopGroup,new THREE.BoxGeometry(4.4,2.1,2.5),mat(0xd08d4e),0,1.05,0);
 addMesh(shopGroup,new THREE.ConeGeometry(3.2,1.8,4),mat(0x3b8d78),0,3,0,1,1,.9).rotation.y=Math.PI/4;
@@ -655,7 +664,7 @@ const state={
   skills:{forager:0,trailblazer:0,merchant:0},className:'Wayfarer',
   appearance:{name:'Island Explorer',skin:'#d99b72',hair:'#34251e',hairStyle:'short',shirt:'#2b91a3',pants:'#264d63'},
   axe:0,boots:0,bag:0,totalGathered:0,discovered:{},quests:{wood:false,stone:false,shell:false},
-  inventoryOpen:false,shopOpen:false,started:false
+  inventoryOpen:false,shopOpen:false,started:false,inBoat:false,boatYaw:0
 };
 const xpNeeded=()=>55+(state.level-1)*35;
 const maxHealth=()=>100+state.attributes.vitality*8+(state.className==='Warden'?25:0);
@@ -854,7 +863,8 @@ $('inventory-btn').addEventListener('click',()=>{renderInventory();openOverlay('
 $('shop-btn').addEventListener('click',()=>{renderShop();openOverlay('shop');});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeOverlay(b.dataset.close)));
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOverlay(o.id);}));
-$('play-btn').addEventListener('click',()=>{state.started=true;$('start').style.display='none';renderer.domElement.requestPointerLock?.();toast('Welcome to the island! Find the trader near the southern dock.');});
+$('play-btn').addEventListener('click',()=>{state.started=true;$('start').style.display='none';toast('Welcome! Click the world to capture the mouse; press ESC before using menus.');});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.overlay')&&document.pointerLockElement===renderer.domElement)document.exitPointerLock();},true);
 document.addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(e.code==='KeyI'&&!e.repeat){renderInventory();$('inventory').classList.toggle('open');}
@@ -883,6 +893,8 @@ function getNearest(){
   if(guideD<3.4&&guideD<bestD){best={special:'guide',label:'Mira · Pathfinder'};bestD=guideD;}
   const dockD=distance2D(player.position,new THREE.Vector3(4,0,24));
   if(dockD<3&&dockD<bestD){best={special:'dock',label:'Old wooden dock'};bestD=dockD;}
+  const boatD=distance2D(player.position,new THREE.Vector3(8,0,27));
+  if(!state.inBoat&&boatD<4.8&&boatD<bestD){best={special:'boat',label:'Rowboat'};bestD=boatD;}
   return best;
 }
 function startPickupAction(p,now){
@@ -911,6 +923,7 @@ function startGatherAction(target){
   };
 }
 function interact(){
+  if(state.inBoat){if(Math.hypot(boat.position.x-4,boat.position.z-24)<9){state.inBoat=false;player.visible=true;player.position.set(4,1.43,23);toast('Back on the island.');}else toast('Row back toward the southern dock to leave the boat.');return;}
   if(activeAction||gatherLock>0)return;
   const target=getNearest();
   if(!target){toast('Nothing nearby to interact with.');return;}
@@ -922,6 +935,7 @@ function interact(){
     return;
   }
   if(target.special==='dock'){toast('A quiet spot to watch the waves.');return;}
+  if(target.special==='boat'){state.inBoat=true;state.boatYaw=boat.rotation.y;player.visible=false;toast('Rowboat boarded! WASD to steer; E near the dock to get off.');return;}
   startGatherAction(target);
 }
 const areas=[
@@ -943,10 +957,18 @@ function updatePrompt(){
   if(activeAction){p.style.opacity='0';return;}
   const t=getNearest();
   if(!state.started||!t){p.style.opacity='0';return;}
-  p.textContent=t.special==='shop'?'[E] Trade with the island merchant':t.special==='guide'?'[E] Speak with Mira':t.special==='dock'?'A peaceful place by the sea':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
+  if(state.inBoat){p.textContent='[E] Leave boat near dock · WASD to row';p.style.opacity='1';return;}
+  p.textContent=t.special==='shop'?'[E] Trade with the island merchant':t.special==='guide'?'[E] Speak with Mira':t.special==='dock'?'A peaceful place by the sea':t.special==='boat'?'[E] Board rowboat':'[E] Gather '+t.kind+' · '+(1+state.axe)+' materials';
   p.style.opacity='1';
 }
 function movePlayer(dt){
+  if(state.inBoat){
+    if(keys.KeyA||keys.ArrowLeft)state.boatYaw+=dt*1.55;
+    if(keys.KeyD||keys.ArrowRight)state.boatYaw-=dt*1.55;
+    const throttle=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+    if(throttle){const speed=8.2,nx=boat.position.x-Math.sin(state.boatYaw)*speed*dt*throttle,nz=boat.position.z-Math.cos(state.boatYaw)*speed*dt*throttle;if(Math.hypot(nx,nz)<36){boat.position.x=nx;boat.position.z=nz;}}
+    boat.rotation.y=state.boatYaw;boat.position.y=-1.02+Math.sin(performance.now()*.0018)*.09;return;
+  }
   if(activeAction){
     state.stamina=Math.min(maxStamina(),state.stamina+12*dt);
     return;
@@ -985,11 +1007,10 @@ function movePlayer(dt){
 }
 const cameraTarget=new THREE.Vector3();
 function updateCamera(){
-  const c=Math.cos(pitch),s=Math.sin(pitch);
-  const offset=new THREE.Vector3(Math.sin(yaw)*c*8.2,s*8.2,Math.cos(yaw)*c*8.2);
-  camera.position.copy(player.position).add(offset);camera.position.y+=1.6;
-  cameraTarget.set(player.position.x,player.position.y+1.75,player.position.z);
-  camera.lookAt(cameraTarget);
+  const c=Math.cos(pitch),s=Math.sin(pitch),focus=state.inBoat?boat.position:player.position,activeYaw=state.inBoat?state.boatYaw:yaw;
+  const offset=new THREE.Vector3(Math.sin(activeYaw)*c*8.2,s*8.2,Math.cos(activeYaw)*c*8.2);
+  camera.position.copy(focus).add(offset);camera.position.y+=state.inBoat?3.2:1.6;
+  cameraTarget.set(focus.x,focus.y+(state.inBoat?.5:1.75),focus.z);camera.lookAt(cameraTarget);
 }
 function updateObjects(now,dt){
   nodes.forEach(n=>{
