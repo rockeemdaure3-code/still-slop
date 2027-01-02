@@ -271,6 +271,21 @@ button:disabled{filter:grayscale(.65);opacity:.35}
 .action-track{height:5px;margin-top:8px;border-radius:9px;background:#ffffff20;overflow:hidden}
 .action-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#72d8ee,#9a9bff,#f3d38c);transition:width .04s linear}
 @media(max-width:620px){#action-status{bottom:142px}}
+
+/* Interaction reliability: keep visual HUD layers transparent to input while
+   explicitly enabling every real control, including touch input. */
+.hud{pointer-events:none!important}
+#actions,#actions button,.overlay,.overlay button,#start,#start button,
+#customizer,.modal,.modal button,.creator-controls input,.creator-controls select{
+  pointer-events:auto!important;
+  touch-action:manipulation;
+}
+#actions{z-index:25}
+.overlay{z-index:40}
+#start{z-index:50}
+button{ -webkit-tap-highlight-color:transparent; }
+button:active,.action:active{transform:translateY(1px);filter:brightness(1.2)}
+
 </style>
 </head>
 <body>
@@ -420,8 +435,43 @@ const mat = (color, roughness=0.9) => new THREE.MeshStandardMaterial({color,roug
 const sandMat = mat(0xe9cc83), grassMat = mat(0x5eaa59), darkGrass = mat(0x397d49);
 const trunkMat = mat(0x93603b), leafMats = [mat(0x278f62),mat(0x38a96c),mat(0x65bf69)];
 const rockMat = mat(0x89969a), rockDark = mat(0x687c82), woodMat = mat(0x9c623b);
-const waterMat = new THREE.MeshStandardMaterial({color:0x27a8be,roughness:0.28,metalness:0.12});
-const ocean = new THREE.Mesh(new THREE.PlaneGeometry(220,220),waterMat); ocean.rotation.x=-Math.PI/2; ocean.position.y=-1.7; ocean.receiveShadow=true; scene.add(ocean);
+const waterMat = new THREE.MeshStandardMaterial({
+  color:0x167fbd,roughness:0.19,metalness:0.22,
+  transparent:false
+});
+// Lightweight GPU-driven tropical water: layered moving waves and soft cyan
+// crest highlights, without a per-frame CPU geometry rebuild.
+waterMat.onBeforeCompile=(shader)=>{
+  shader.uniforms.uOceanTime={value:0};
+  shader.vertexShader=shader.vertexShader.replace(
+    '#include <common>',
+    '#include <common>\nuniform float uOceanTime; varying float vOceanWave;'
+  ).replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
+      float oceanWaveA=sin(position.x*0.105+uOceanTime*1.15)*0.105;
+      float oceanWaveB=cos(position.y*0.092-uOceanTime*0.82)*0.085;
+      float oceanWaveC=sin((position.x+position.y)*0.16+uOceanTime*0.62)*0.045;
+      transformed.z += oceanWaveA+oceanWaveB+oceanWaveC;
+      vOceanWave=(oceanWaveA+oceanWaveB+oceanWaveC)*4.0;
+    `
+  );
+  shader.fragmentShader=shader.fragmentShader.replace(
+    '#include <common>',
+    '#include <common>\nuniform float uOceanTime; varying float vOceanWave;'
+  ).replace(
+    '#include <color_fragment>',
+    `#include <color_fragment>
+      float crest= smoothstep(0.10,0.28,vOceanWave+sin(gl_FragCoord.x*0.018+uOceanTime)*0.035);
+      diffuseColor.rgb *= 0.88+0.12*sin(vOceanWave*2.2+uOceanTime*0.4);
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.32,0.79,0.91),crest*0.28);
+    `
+  );
+  waterMat.userData.shader=shader;
+};
+const oceanGeometry=new THREE.PlaneGeometry(220,220,1,1);
+const ocean = new THREE.Mesh(oceanGeometry,waterMat);
+ocean.rotation.x=-Math.PI/2; ocean.position.y=-1.7; ocean.receiveShadow=true; scene.add(ocean);
 const waterRing = new THREE.Mesh(new THREE.RingGeometry(29,38,96),new THREE.MeshBasicMaterial({color:0x6bd7df,transparent:true,opacity:.28,side:THREE.DoubleSide}));
 waterRing.rotation.x=-Math.PI/2; waterRing.position.y=-1.62; scene.add(waterRing);
 
@@ -1225,7 +1275,11 @@ function animate(){
     camera.position.set(0,9,31);camera.lookAt(0,1.5,0);
   }
   updateActionParticles(dt);
-  const t=now*.00025;ocean.material.color.setHSL(.52,.64,.43+Math.sin(t)*.018);
+  const t=now*.00025;
+  if(waterMat.userData.shader)waterMat.userData.shader.uniforms.uOceanTime.value=now*.001;
+  ocean.material.color.setHSL(.56,.72,.39+Math.sin(t)*.012);
+  waterRing.rotation.z=Math.sin(now*.00022)*.035;
+  waterRing.material.opacity=.19+Math.sin(now*.0012)*.045;
   renderer.render(scene,camera);
 }
 animate();
